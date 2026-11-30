@@ -307,7 +307,9 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   (ADR 0005) e só empata ou perde; com custos próprios menores, pode ganhar.
   **Onde roda:** com o otimizador, no *worker*. A sessão só refaz pelas regras o circuito
   da preferência escolhida, na primeira vez em que é escolhida: refazer os três quando a
-  resposta chega segurava a página por 133 ms no 32 × 32, contra 62 ms sem eles. Ela o
+  resposta chega segurava a página por 133 ms no 32 × 32, contra 62 ms sem eles (na
+  máquina local; no runner do CI essa tarefa já variava de 76 a 128 ms antes do MT-50,
+  por isso a prova é o teste da ponte, não um limite de tempo no e2e). Ela o
   recusa quando quebra uma regra, não está completo ou usa um compressor que a
   preferência não permite, e a preferência some do seletor; a marca de dominado é
   calculada pela sessão, não lida da resposta.
