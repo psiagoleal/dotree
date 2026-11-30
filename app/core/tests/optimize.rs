@@ -9,9 +9,9 @@ use dotree_core::expr::analyze;
 use dotree_core::help::{Method, solution_with_costs};
 use dotree_core::matrix::DotMatrix;
 use dotree_core::netlist::Netlist;
-use dotree_core::optimize::{Mode, optimize};
+use dotree_core::optimize::{Mode, Preference, optimize};
 use dotree_core::profile::{Profile, parse};
-use dotree_core::reduce::{Costs, Reduction};
+use dotree_core::reduce::{CellKind, Costs, Reduction};
 use dotree_core::verify::Verifier;
 use proptest::prelude::*;
 
@@ -199,6 +199,115 @@ fn aju14_a_profile_met_by_its_input_needs_no_cell() {
     let o = optimize(&p.matrix(), Some(&p), Costs::default());
     assert_eq!(o.circuits.len(), 1);
     assert_eq!(point(&o.circuits[0]), (0, 0));
+}
+
+/// Fifteen variables of 2 bits: two columns of 15 points.
+fn fifteen() -> DotMatrix {
+    let names: Vec<(char, u32)> = "ABCDEFGHIJKLMNO".chars().map(|c| (c, 2)).collect();
+    matrix("A+B+C+D+E+F+G+H+I+J+K+L+M+N+O", &names)
+}
+
+/// A 15:4 for 8 A_FA and 3 T_FA, cheaper and faster than its network of 11 FA, 5 deep.
+fn cheap_15_4() -> Costs {
+    Costs {
+        c154_area: Some(800),
+        c154_delay: Some(300),
+        ..Costs::default()
+    }
+}
+
+#[test]
+fn aju14_a_cheap_15_4_counts_a_column_of_15() {
+    // Before MT-50 the rules used a 15:4 only when a column had to go down by 14 at once,
+    // so the front was (24, 7) with a 7:3 and FA; a 15:4 on each column does far better.
+    let m = fifteen();
+    let o = optimize(&m, None, cheap_15_4());
+    check(&m, None, cheap_15_4(), &o.circuits);
+    let fastest = o.circuits.last().unwrap();
+    assert!(fastest.metrics().c154 >= 1);
+    assert!(point(fastest).1 < 700, "{:?}", point(fastest));
+}
+
+/// The circuit of a preference: the largest compressor the preference allows in every
+/// column from the first level (AJU-15).
+fn preferred(
+    m: &DotMatrix,
+    p: Option<&Profile>,
+    costs: Costs,
+    pref: Preference,
+) -> (Reduction, bool) {
+    let o = optimize(m, p, costs);
+    let found = o
+        .preferred
+        .iter()
+        .find(|x| x.preference == pref)
+        .unwrap_or_else(|| panic!("{pref:?} has a circuit"));
+    let r = found.circuit.clone();
+    match p {
+        Some(p) => assert!(p.reached(&r)),
+        None => {
+            assert!(r.is_complete());
+            let n = Netlist::from_reduction(m, &r).unwrap();
+            assert_eq!(Verifier::new(n).run_to_end().counterexample, None);
+        }
+    }
+    let beaten = o.circuits.iter().any(|f| dominates(point(f), point(&r)));
+    assert_eq!(found.dominated, beaten, "{pref:?}");
+    (r, found.dominated)
+}
+
+#[test]
+fn aju15_a_preference_forces_the_largest_compressor_from_the_first_level() {
+    let m = fifteen();
+    // Under the default costs a 15:4 is its FA network, so its circuit is shown, but
+    // dominated by the front.
+    let (r, dominated) = preferred(&m, None, Costs::default(), Preference::UpTo154);
+    let first = &r.levels()[0];
+    let c154 = first
+        .cells
+        .iter()
+        .filter(|c| c.kind == CellKind::C154)
+        .count();
+    assert_eq!(c154, 2, "one 15:4 on each column of 15 at level 0");
+    assert!(dominated);
+    // Up to 7:3: two 7:3 on each column of 15 at level 0, one point left.
+    let (r, _) = preferred(&m, None, Costs::default(), Preference::UpTo73);
+    let first = &r.levels()[0];
+    assert_eq!(
+        first
+            .cells
+            .iter()
+            .filter(|c| c.kind == CellKind::C73)
+            .count(),
+        4
+    );
+    assert_eq!(r.metrics().c154, 0);
+    // FA and HA only.
+    let (r, _) = preferred(&m, None, Costs::default(), Preference::FaHa);
+    assert_eq!((r.metrics().c73, r.metrics().c154), (0, 0));
+    assert_eq!(
+        r.levels()[0].cells.len(),
+        10,
+        "five FA on each column of 15"
+    );
+    // With a cheap 15:4 its circuit is on the front, so not dominated.
+    let (_, dominated) = preferred(&m, None, cheap_15_4(), Preference::UpTo154);
+    assert!(!dominated);
+}
+
+#[test]
+fn aju15_every_preference_has_a_circuit_on_r1_and_on_a_profile() {
+    let m = r1();
+    for pref in Preference::ALL {
+        preferred(&m, None, Costs::default(), pref);
+    }
+    // R1 has a column of 7: a 7:3 there from level 0.
+    let (r, _) = preferred(&m, None, Costs::default(), Preference::UpTo73);
+    assert!(r.levels()[0].cells.iter().any(|c| c.kind == CellKind::C73));
+    let p = profile("{5,5; 1,1,1,1}");
+    for pref in Preference::ALL {
+        preferred(&p.matrix(), Some(&p), Costs::default(), pref);
+    }
 }
 
 proptest! {

@@ -12,7 +12,7 @@ use dotree_core::heights::{self, HeightHeaders, RowKind};
 use dotree_core::help::{self, HelpLog, HelpStep, Hint, Method, NextMove};
 use dotree_core::matrix::{DotMatrix, MatrixError};
 use dotree_core::netlist::Netlist;
-use dotree_core::optimize::{self, Mode};
+use dotree_core::optimize::{self, Mode, Preference};
 use dotree_core::profile::{self, Block, InputError, Profile, ProfileError, SearchError};
 use dotree_core::reduce::{
     CellKind, Costs, CpaBlock, Origin, PendingCell, Point, PointId, Reduction, Rejection,
@@ -80,6 +80,68 @@ fn mode_from(v: &Value) -> Option<Mode> {
     }
 }
 
+fn preference_name(p: Preference) -> &'static str {
+    match p {
+        Preference::FaHa => "faHa",
+        Preference::UpTo73 => "upTo73",
+        Preference::UpTo154 => "upTo154",
+    }
+}
+
+fn preference_from(name: &str) -> Option<Preference> {
+    Preference::ALL
+        .into_iter()
+        .find(|&p| preference_name(p) == name)
+}
+
+/// The circuit of a preference in a session (AJU-15). The worker's answer is replayed
+/// through the rules only when the preference is chosen, one at a time: replaying all of them
+/// as the answer arrives held the page for some 70 ms on the 32 x 32 (MT-50).
+enum Slot {
+    /// Read from the worker's answer, not replayed yet.
+    Pending(Box<Exercise>),
+    /// Replayed, and whether an option of the front dominates it.
+    Ready(Reduction, bool),
+    /// It broke a rule, was not complete or used a compressor the preference forbids.
+    Refused,
+}
+
+/// The optimizer's answer held by a session: the front, then the circuit of each
+/// preference (AJU-15).
+struct Found {
+    mode: Mode,
+    /// The options of the front.
+    circuits: Vec<Reduction>,
+    /// Option `circuits.len() + i` is `preferred[i]`.
+    preferred: Vec<(Preference, Slot)>,
+}
+
+impl Found {
+    fn from(o: optimize::Options) -> Found {
+        let preferred = o
+            .preferred
+            .into_iter()
+            .map(|p| (p.preference, Slot::Ready(p.circuit, p.dominated)))
+            .collect();
+        Found {
+            mode: o.mode,
+            circuits: o.circuits,
+            preferred,
+        }
+    }
+
+    /// Option `index`: of the front, or a preferred circuit already replayed.
+    fn get(&self, index: usize) -> Option<&Reduction> {
+        match index.checked_sub(self.circuits.len()) {
+            None => self.circuits.get(index),
+            Some(i) => match &self.preferred.get(i)?.1 {
+                Slot::Ready(r, _) => Some(r),
+                _ => None,
+            },
+        }
+    }
+}
+
 /// The optimizer's options (AJU-14), searched where it is called: the page calls it in a
 /// worker, as the optimal search (MT-42). `request` comes from `Session.optimizerRequest`;
 /// the answer, for `Session.adoptOptimizer`, carries the request back with the mode and
@@ -100,17 +162,20 @@ pub fn search_optimizer(request: &str) -> String {
     };
     let mut out = json!({"expression": expression, "costs": v["costs"], "options": null});
     if let Some(o) = found {
-        let options: Vec<Value> = o
-            .circuits
-            .iter()
-            .map(|r| {
-                serde_json::from_str(
-                    &Exercise::capture(expression, &widths, r, None, HelpLog::default()).to_json(),
-                )
-                .expect("an exercise file is JSON")
-            })
-            .collect();
+        let file = |r: &Reduction| -> Value {
+            serde_json::from_str(
+                &Exercise::capture(expression, &widths, r, None, HelpLog::default()).to_json(),
+            )
+            .expect("an exercise file is JSON")
+        };
+        let options: Vec<Value> = o.circuits.iter().map(file).collect();
         out["options"] = options.into();
+        let preferred: Vec<Value> = o
+            .preferred
+            .iter()
+            .map(|p| json!({"preference": preference_name(p.preference), "option": file(&p.circuit)}))
+            .collect();
+        out["preferred"] = preferred.into();
         let mode = mode_json(o.mode);
         out.as_object_mut()
             .expect("an object")
@@ -479,7 +544,7 @@ pub struct Session {
     optimal: Option<Result<Reduction, SearchError>>,
     /// The optimizer's options under the current costs (AJU-14): `None` until a search
     /// ends, in a worker or here.
-    optimizer: Option<(Mode, Vec<Reduction>)>,
+    optimizer: Option<Found>,
 }
 
 impl Session {
@@ -983,25 +1048,44 @@ impl Session {
         }
         let mut circuits = Vec::new();
         for option in options {
-            let file = Exercise::parse(&option.to_string()).ok()?;
-            if file.expression != self.expression
-                || file.widths != self.widths
-                || file.costs != costs
-            {
-                return None;
-            }
-            let (_, r) = file.restore().ok()?;
-            let done = match &self.profile {
-                Some(p) => p.reached(&r),
-                None => r.is_complete(),
-            };
-            if !done {
-                return None;
-            }
-            circuits.push(r);
+            circuits.push(self.restored(self.file_of(option, costs)?)?);
         }
-        self.optimizer = Some((mode, circuits));
+        let mut preferred = Vec::new();
+        for p in v
+            .get("preferred")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let preference = preference_from(p.get("preference")?.as_str()?)?;
+            let file = self.file_of(p.get("option")?, costs)?;
+            preferred.push((preference, Slot::Pending(Box::new(file))));
+        }
+        self.optimizer = Some(Found {
+            mode,
+            circuits,
+            preferred,
+        });
         Some("ok".into())
+    }
+
+    /// One option of a search's answer as an exercise file; `None` when it is for another
+    /// exercise or other costs.
+    fn file_of(&self, option: &Value, costs: Costs) -> Option<Exercise> {
+        let file = Exercise::parse(&option.to_string()).ok()?;
+        (file.expression == self.expression && file.widths == self.widths && file.costs == costs)
+            .then_some(file)
+    }
+
+    /// An option replayed through the rules; `None` when it breaks a rule or is not
+    /// complete (at the profile).
+    fn restored(&self, file: Exercise) -> Option<Reduction> {
+        let (_, r) = file.restore().ok()?;
+        let done = match &self.profile {
+            Some(p) => p.reached(&r),
+            None => r.is_complete(),
+        };
+        done.then_some(r)
     }
 
     /// Runs the optimizer here, on the calling thread: the fallback when the worker is gone.
@@ -1010,15 +1094,22 @@ impl Session {
     pub fn search_optimizer_here(&mut self) -> String {
         if self.optimizer.is_none() {
             let o = optimize::optimize(&self.matrix, self.profile.as_ref(), self.reduction.costs());
-            self.optimizer = Some((o.mode, o.circuits));
+            self.optimizer = Some(Found::from(o));
         }
         self.optimizer_search()
     }
 
     fn optimizer_json(&self) -> Option<String> {
-        let (mode, circuits) = self.optimizer.as_ref()?;
-        let mut v = mode_json(*mode);
-        v["count"] = circuits.len().into();
+        let found = self.optimizer.as_ref()?;
+        let mut v = mode_json(found.mode);
+        v["count"] = found.circuits.len().into();
+        let preferred: Vec<&str> = found
+            .preferred
+            .iter()
+            .filter(|(_, slot)| !matches!(slot, Slot::Refused))
+            .map(|&(p, _)| preference_name(p))
+            .collect();
+        v["preferred"] = preferred.into();
         Some(v.to_string())
     }
 
@@ -1045,6 +1136,44 @@ impl Session {
         (self.log.optimizer > 0).then(|| self.optimizer_json())?
     }
 
+    /// The circuit of preference `name` (AJU-15), once step 1 was revealed: `{index,
+    /// dominated}`, its index among the options and whether an option of the front
+    /// dominates it. Replayed through the rules on the first call; `None`, then and after,
+    /// when it breaks a rule, is not complete or uses a compressor the preference forbids,
+    /// and for a preference without a circuit. Uncounted.
+    #[wasm_bindgen(js_name = optimizerPreferred)]
+    pub fn optimizer_preferred(&mut self, name: &str) -> Option<String> {
+        if self.log.optimizer == 0 {
+            return None;
+        }
+        let preference = preference_from(name)?;
+        let found = self.optimizer.as_ref()?;
+        let i = found.preferred.iter().position(|(p, _)| *p == preference)?;
+        if let Slot::Pending(file) = &found.preferred[i].1 {
+            let replayed = self.restored(*file.clone()).filter(|r| {
+                r.levels()
+                    .iter()
+                    .flat_map(|l| &l.cells)
+                    .all(|c| preference.allows(c.kind))
+            });
+            let found = self.optimizer.as_mut()?;
+            found.preferred[i].1 = match replayed {
+                Some(r) => {
+                    let dominated = found.circuits.iter().any(|f| optimize::dominates(f, &r));
+                    Slot::Ready(r, dominated)
+                }
+                None => Slot::Refused,
+            };
+        }
+        let found = self.optimizer.as_ref()?;
+        match &found.preferred[i].1 {
+            Slot::Ready(_, dominated) => {
+                Some(json!({"index": found.circuits.len() + i, "dominated": dominated}).to_string())
+            }
+            _ => None,
+        }
+    }
+
     /// Option `index` as a session of its own, uncounted, once step 1 was revealed; `None`
     /// otherwise.
     #[wasm_bindgen(js_name = optimizerOption)]
@@ -1052,7 +1181,7 @@ impl Session {
         if self.log.optimizer == 0 {
             return None;
         }
-        let r = self.optimizer.as_ref()?.1.get(index)?;
+        let r = self.optimizer.as_ref()?.get(index)?;
         Some(Session::with(
             r.clone(),
             self.matrix.clone(),
@@ -1070,7 +1199,7 @@ impl Session {
         if self.log.optimizer_path == 0 {
             return false;
         }
-        let Some(r) = self.optimizer.as_ref().and_then(|o| o.1.get(index)) else {
+        let Some(r) = self.optimizer.as_ref().and_then(|o| o.get(index)) else {
             return false;
         };
         let applied = self.reduction.adopt(&r.clone());

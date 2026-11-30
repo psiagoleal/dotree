@@ -141,6 +141,58 @@ describe('Optimizer (AJU-14, MT-46)', () => {
 			.toHaveTextContent(/área 6 A_FA; atraso 4 T_FA\.$/);
 	});
 
+	it('a preferred compression shows its circuit, marked, and it enters the comparison (AJU-15)', async () => {
+		const { session, d } = await opened();
+		d.settle[0](true, searchOptimizer(d.requests[0]));
+		const choose = () => page.getByRole('combobox', { name: 'Compressão preferida' });
+		await expect.element(choose()).not.toBeInTheDocument();
+		await ask().click();
+		await show().click();
+		await expect.element(choose()).toHaveValue('auto');
+		await expect.element(page.getByTestId('optimizer-preferred')).not.toBeInTheDocument();
+		await choose().selectOptions('upTo73');
+		await expect
+			.element(page.getByTestId('optimizer-preferred'))
+			.toHaveTextContent(
+				/^Preferência \(maior compressor primeiro, até o 7:3\): 3 níveis e o CPA; 9 FA, 4 HA, 1 7:3; área 15 A_FA; atraso 7 T_FA\.$/
+			);
+		await expect
+			.element(page.getByTestId('optimizer-preferred-mark'))
+			.toHaveTextContent(/^Dominado:/);
+		const head = page.getByTestId('comparison-table').getByRole('columnheader');
+		await expect.element(head.nth(4)).toHaveTextContent('Preferência: até o 7:3');
+		await choose().selectOptions('faHa');
+		await expect
+			.element(page.getByTestId('optimizer-preferred-mark'))
+			.toHaveTextContent(/^Não dominado:/);
+		await expect.element(head.nth(4)).toHaveTextContent('Preferência: FA e HA');
+		expect(session.helpLog().optimizer).toBe(1);
+		await choose().selectOptions('auto');
+		await expect.element(page.getByTestId('optimizer-preferred')).not.toBeInTheDocument();
+		await expect.element(head.nth(4)).not.toBeInTheDocument();
+	});
+
+	it('with step 2 the preferred circuit shows its levels and replaces the circuit (AJU-15)', async () => {
+		const { session, d } = await opened();
+		d.settle[0](true, searchOptimizer(d.requests[0]));
+		await ask().click();
+		await show().click();
+		await page.getByRole('combobox', { name: 'Compressão preferida' }).selectOptions('upTo73');
+		await askPath().click();
+		await show().click();
+		await expect.element(page.getByTestId('optimizer-preferred-level-0')).toBeVisible();
+		await expect.element(page.getByTestId('optimizer-preferred-result')).toBeVisible();
+		await page.getByRole('button', { name: 'Usar o circuito da preferência' }).click();
+		await expect
+			.element(page.getByRole('dialog'))
+			.toHaveTextContent(/Trocar o seu circuito pelo da preferência\?/);
+		await page.getByRole('dialog').getByRole('button', { name: 'Substituir' }).click();
+		await expect.element(page.getByTestId('complete')).toBeVisible();
+		const snap = session.snapshot();
+		expect([snap.metrics.area, snap.metrics.delay, snap.metrics.c73]).toEqual([1500, 700, 1]);
+		expect(session.helpLog().optimizerApplied).toBe(1);
+	});
+
 	it('a reopened exercise shows what was revealed, uncounted', async () => {
 		const first = core.openSession(...R1);
 		first.searchOptimizer();

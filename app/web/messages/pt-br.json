@@ -470,7 +470,7 @@
 	"guide_help_hint": "Dica: um fato sobre o estado atual, como a coluna mais alta ou quantos níveis faltam, sem dizer qual célula formar.",
 	"guide_help_next": "Próxima jogada: destaca os pontos da célula que o método de Dadda formaria agora; ela só é formada se você confirmar.",
 	"guide_help_bound": "Limite inferior: o menor número possível de FA; depois, por que não dá para usar menos.",
-	"guide_help_solutions": "Soluções de Dadda, Dadda (Parhami) e Wallace, nos perfis de alturas a solução ótima, e o otimizador, com as opções não dominadas em área e atraso: primeiro área e atraso, depois os níveis. Vistos os níveis, uma solução ou opção pode substituir o seu circuito num passo que se desfaz; usá-la também fica registrado.",
+	"guide_help_solutions": "Soluções de Dadda, Dadda (Parhami) e Wallace, nos perfis de alturas a solução ótima, e o otimizador, com as opções não dominadas em área e atraso e, se você escolher uma compressão preferida, o circuito do maior compressor primeiro, mesmo quando é pior: primeiro área e atraso, depois os níveis. Vistos os níveis, uma solução ou opção pode substituir o seu circuito num passo que se desfaz; usá-la também fica registrado.",
 	"guide_help_block": "Nome do bloco, só nos perfis de alturas: que bloco conhecido o perfil descreve.",
 	"guide_help_free": "Não contam: as Regras, este guia, os custos das células e a comparação de soluções, que só mostra o que você já viu.",
 	"guide_limits_title": "Limitações",
@@ -527,6 +527,48 @@
 	"optimizer_result": "Opção {n}, resultado",
 	"optimizer_output": "Opção {n}, saída no perfil",
 	"optimizer_applied": "Opção {n} do otimizador aplicada. Desfazer traz o seu circuito de volta.",
+	"optimizer_preference_label": "Compressão preferida",
+	"optimizer_preference_auto": "Automática: só as opções não dominadas",
+	"optimizer_preference_faHa": "Maior compressor primeiro: FA e HA",
+	"optimizer_preference_upTo73": "Maior compressor primeiro: até o 7:3",
+	"optimizer_preference_upTo154": "Maior compressor primeiro: até o 15:4",
+	"optimizer_preference_name_faHa": "FA e HA",
+	"optimizer_preference_name_upTo73": "até o 7:3",
+	"optimizer_preference_name_upTo154": "até o 15:4",
+	"optimizer_preference_rule": "Em cada coluna, desde o primeiro nível, o maior compressor da preferência que cabe nos pontos livres; um HA só quando a coluna ainda passa do alvo de Wallace. O circuito aparece mesmo quando é pior que as opções do otimizador.",
+	"optimizer_preferred": [
+		{
+			"declarations": ["input name", "input levels", "input cells", "input area", "input delay"],
+			"selectors": ["levels"],
+			"match": {
+				"levels=1": "Preferência (maior compressor primeiro, {name}): {levels} nível; {cells}; área {area} A_FA; atraso {delay} T_FA.",
+				"levels=*": "Preferência (maior compressor primeiro, {name}): {levels} níveis; {cells}; área {area} A_FA; atraso {delay} T_FA."
+			}
+		}
+	],
+	"optimizer_preferred_cpa": [
+		{
+			"declarations": ["input name", "input levels", "input cells", "input area", "input delay"],
+			"selectors": ["levels"],
+			"match": {
+				"levels=1": "Preferência (maior compressor primeiro, {name}): {levels} nível e o CPA; {cells}; área {area} A_FA; atraso {delay} T_FA.",
+				"levels=*": "Preferência (maior compressor primeiro, {name}): {levels} níveis e o CPA; {cells}; área {area} A_FA; atraso {delay} T_FA."
+			}
+		}
+	],
+	"optimizer_preferred_dominated": "Dominado: uma das opções do otimizador tem área e atraso menores ou iguais, com um dos dois menor.",
+	"optimizer_preferred_front": "Não dominado: nenhuma opção do otimizador é melhor em área e atraso.",
+	"optimizer_preferred_title": "Preferência ({name}), nível a nível",
+	"optimizer_preferred_level": "Preferência, nível {level}",
+	"optimizer_preferred_cpa_level": "Preferência, nível {level}: CPA",
+	"optimizer_preferred_result": "Preferência, resultado",
+	"optimizer_preferred_output": "Preferência, saída no perfil",
+	"optimizer_use_preferred": "Usar o circuito da preferência",
+	"optimizer_confirm_use_preferred_title": "Trocar o seu circuito pelo da preferência?",
+	"optimizer_preferred_applied": "Circuito da preferência aplicado. Desfazer traz o seu circuito de volta.",
+	"comparison_preferred": "Preferência: {name}",
+	"comparison_heights_title_preferred": "Tabela de alturas: preferência ({name})",
+	"comparison_heights_export_preferred": "Baixar alturas da preferência ({name}) (Markdown)",
 	"comparison_optimizer": "Otimizador, opção {n}",
 	"comparison_missing_optimizer": "As opções do otimizador entram aqui depois que você pedir as métricas delas.",
 	"comparison_heights_title_optimizer": "Tabela de alturas: opção {n} do otimizador",

@@ -4,7 +4,8 @@
      Two steps, each confirmed and counted (GER-03): the metrics of every option, which also
      enter the comparison, then their levels, each option with its own "use" (AJU-09).
      The student's circuit is untouched until then. A reopened exercise shows what was
-     already revealed, uncounted (SAL-02). -->
+     already revealed, uncounted (SAL-02). Once step 1 is shown, a preferred compression
+     adds its circuit, marked when an option dominates it, with the same steps (AJU-15). -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { CompressionSession, Optimizer, Snapshot } from '#lib/core.ts';
@@ -13,6 +14,13 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { formatHundredths } from '#lib/levels.ts';
 	import type { ViewMode } from '#lib/view.ts';
+	import {
+		CHOICES,
+		choiceLabel,
+		chosen,
+		preferenceName,
+		type PreferenceChoice
+	} from '#lib/preference.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import LevelPanel from './LevelPanel.svelte';
 
@@ -22,6 +30,7 @@
 		search,
 		onhelp,
 		onapply,
+		preference = $bindable('auto'),
 		readOnly = false
 	}: {
 		session: CompressionSession;
@@ -29,8 +38,10 @@
 		/** Whether the search ended under the current costs. */
 		search: 'pending' | 'ok';
 		onhelp: () => void;
-		/** The circuit was replaced by option `n` (1-based). */
-		onapply: (n: number) => void;
+		/** The circuit was replaced by an option or the preferred circuit; `text` says which. */
+		onapply: (text: string) => void;
+		/** The preferred compression (AJU-15), shared with the comparison. */
+		preference?: PreferenceChoice;
 		/** Below 768 px (GER-10): the circuit cannot be changed from here either. */
 		readOnly?: boolean;
 	} = $props();
@@ -38,7 +49,9 @@
 	let askDialog: ConfirmDialog;
 	let pathDialog: ConfirmDialog;
 	let useDialog: ConfirmDialog;
+	let usePreferredDialog: ConfirmDialog;
 	let useN = $state(1);
+	const selectId = $props.id();
 
 	// The parent re-creates this component for each session and set of costs; the end of a
 	// search comes as `search`, and what a reopened exercise had revealed is read then.
@@ -62,6 +75,14 @@
 		return Array.from({ length: shown.count }, (_, i) => read(session.optimizerOption(i)!));
 	});
 
+	// The chosen preference's circuit, read like an option.
+	const pick = $derived(chosen(session, shown, preference));
+	const preferred = $derived.by((): Snapshot | null => {
+		if (!pick) return null;
+		const s = session.optimizerOption(pick.index);
+		return s ? read(s) : null;
+	});
+
 	const hundredths = (n: number) => formatHundredths(n, getLocale());
 
 	function mode(o: Optimizer): string {
@@ -75,18 +96,35 @@
 		}
 	}
 
-	function summary(s: Snapshot, n: number): string {
+	function cellsOf(s: Snapshot): string {
 		const k = s.metrics;
-		const cells = [
+		return [
 			`${k.fa} FA`,
 			`${k.ha} HA`,
 			...(k.c73 > 0 ? [`${k.c73} 7:3`] : []),
 			...(k.c154 > 0 ? [`${k.c154} 15:4`] : [])
 		].join(', ');
+	}
+
+	function preferredSummary(s: Snapshot, name: string): string {
+		const args = {
+			name,
+			levels: s.levels.filter((l) => !l.cpa).length,
+			cells: cellsOf(s),
+			area: hundredths(s.metrics.area),
+			delay: hundredths(s.metrics.delay)
+		};
+		return s.levels.some((l) => l.cpa)
+			? m.optimizer_preferred_cpa(args)
+			: m.optimizer_preferred(args);
+	}
+
+	function summary(s: Snapshot, n: number): string {
+		const k = s.metrics;
 		const args = {
 			n,
 			levels: s.levels.filter((l) => !l.cpa).length,
-			cells,
+			cells: cellsOf(s),
 			area: hundredths(k.area),
 			delay: hundredths(k.delay)
 		};
@@ -108,7 +146,12 @@
 	async function use(n: number) {
 		useN = n;
 		if (!(await useDialog.ask())) return;
-		if (session.applyOptimizerOption(n - 1)) onapply(n);
+		if (session.applyOptimizerOption(n - 1)) onapply(m.optimizer_applied({ n }));
+	}
+
+	async function usePreferred() {
+		if (!pick || !(await usePreferredDialog.ask())) return;
+		if (session.applyOptimizerOption(pick.index)) onapply(m.optimizer_preferred_applied());
 	}
 </script>
 
@@ -133,6 +176,23 @@
 			<li data-testid={`optimizer-option-${i + 1}`}>{summary(o, i + 1)}</li>
 		{/each}
 	</ol>
+	<div class="preference">
+		<label for={`${selectId}-preference`}>{m.optimizer_preference_label()}</label>
+		<select id={`${selectId}-preference`} bind:value={preference}>
+			{#each CHOICES as c (c)}
+				<option value={c}>{choiceLabel(c)}</option>
+			{/each}
+		</select>
+	</div>
+	{#if pick && preferred}
+		<p class="note" data-testid="optimizer-preference-rule">{m.optimizer_preference_rule()}</p>
+		<p data-testid="optimizer-preferred">
+			{preferredSummary(preferred, preferenceName(pick.preference))}
+		</p>
+		<p class="note" data-testid="optimizer-preferred-mark">
+			{pick.dominated ? m.optimizer_preferred_dominated() : m.optimizer_preferred_front()}
+		</p>
+	{/if}
 	{#if path}
 		<section class="solution" data-testid="optimizer" aria-label={m.optimizer_title()}>
 			<h3>{m.optimizer_title()}</h3>
@@ -176,6 +236,47 @@
 					{/if}
 				</section>
 			{/each}
+			{#if pick && preferred}
+				{@const top = preferred.heights.length - 1}
+				{@const name = preferenceName(pick.preference)}
+				<section
+					class="option"
+					data-testid="optimizer-preferred-path"
+					aria-label={m.optimizer_preferred_title({ name })}
+				>
+					<h4>{m.optimizer_preferred_title({ name })}</h4>
+					{#each preferred.levels as level, l (l)}
+						<LevelPanel
+							title={level.cpa
+								? m.optimizer_preferred_cpa_level({ level: l })
+								: m.optimizer_preferred_level({ level: l })}
+							testid={`optimizer-preferred-level-${l}`}
+							points={level.points}
+							groups={level.cells.map((c) => ({ ...c, label: cellName(c) }))}
+							{top}
+							{view}
+						/>
+					{/each}
+					<LevelPanel
+						title={preferred.result
+							? m.optimizer_preferred_result()
+							: m.optimizer_preferred_output()}
+						testid="optimizer-preferred-result"
+						points={preferred.current.points}
+						groups={[]}
+						{top}
+						{view}
+						result={preferred.result}
+					/>
+					{#if !readOnly}
+						<div class="buttons">
+							<button type="button" class="secondary" onclick={usePreferred}>
+								{m.optimizer_use_preferred()}
+							</button>
+						</div>
+					{/if}
+				</section>
+			{/if}
 		</section>
 	{/if}
 {/if}
@@ -189,6 +290,12 @@
 	bind:this={pathDialog}
 	title={m.optimizer_confirm_path_title()}
 	body={m.confirm_solution_path_body()}
+/>
+<ConfirmDialog
+	bind:this={usePreferredDialog}
+	title={m.optimizer_confirm_use_preferred_title()}
+	body={m.optimizer_confirm_use_body()}
+	confirmLabel={m.confirm_use_solution_ok()}
 />
 <ConfirmDialog
 	bind:this={useDialog}
@@ -217,6 +324,16 @@
 	}
 	.note {
 		color: var(--color-muted);
+	}
+	.preference {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	select {
+		font: inherit;
+		max-width: 100%;
 	}
 	.options {
 		margin: 0;

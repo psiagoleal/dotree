@@ -275,8 +275,19 @@ export type OptimalSearch = 'ok' | 'tooLarge' | 'noCircuit' | 'pending';
 export type OptimizerMode =
 	{ mode: 'exact' } | { mode: 'exactUpTo'; upTo: number } | { mode: 'heuristic' };
 
-/** The optimizer's options once revealed: how they were found and how many there are. */
-export type Optimizer = OptimizerMode & { count: number };
+/** The compressors a preference allows (AJU-15): FA and HA, up to the 7:3, up to the 15:4. */
+export type Preference = 'faHa' | 'upTo73' | 'upTo154';
+
+/** The optimizer's options once revealed: how they were found and how many there are
+ *  (options 0 to count - 1), and the preferences that have a circuit (AJU-15). */
+export type Optimizer = OptimizerMode & { count: number; preferred: Preference[] };
+
+/** A preference's circuit: its index among the optimizer's options and whether an option
+ *  dominates it (AJU-15). */
+export interface PreferredCircuit {
+	index: number;
+	dominated: boolean;
+}
 
 /** The known block a profile describes (AJU-12). */
 export type Block =
@@ -495,6 +506,9 @@ export interface CompressionSession {
 	optimizer(path: boolean): Optimizer | null;
 	/** The options again, uncounted, once step 1 was revealed; null otherwise. */
 	shownOptimizer(): Optimizer | null;
+	/** The circuit of preference `p` after step 1, replayed on the first call (AJU-15); null
+	 *  before, for none or when the session refused it. Uncounted. */
+	optimizerPreferred(p: Preference): PreferredCircuit | null;
 	/** Option `index` as a separate session, uncounted, after step 1; free it after use. */
 	optimizerOption(index: number): CompressionSession | null;
 	/** Replaces the circuit with option `index` as one undo step; false before step 2, or
@@ -572,6 +586,10 @@ function wrap(s: Session): CompressionSession {
 		},
 		shownOptimizer: () => {
 			const o = s.shownOptimizer();
+			return o === undefined ? null : JSON.parse(o);
+		},
+		optimizerPreferred: (p) => {
+			const o = s.optimizerPreferred(p);
 			return o === undefined ? null : JSON.parse(o);
 		},
 		optimizerOption: (index) => {

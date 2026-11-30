@@ -45,6 +45,57 @@ pub enum Mode {
 pub struct Options {
     pub mode: Mode,
     pub circuits: Vec<Reduction>,
+    /// One circuit per preference that has one, in the order of [`Preference::ALL`]
+    /// (AJU-15).
+    pub preferred: Vec<Preferred>,
+}
+
+/// The compressors a preference allows (AJU-15): its circuit forms, in every column from the
+/// first level, the largest of them that fits the free points.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Preference {
+    /// FA and HA only.
+    FaHa,
+    /// Up to the 7:3.
+    UpTo73,
+    /// Up to the 15:4.
+    UpTo154,
+}
+
+impl Preference {
+    pub const ALL: [Preference; 3] = [Preference::FaHa, Preference::UpTo73, Preference::UpTo154];
+
+    /// The kinds of [`KINDS`] it allows.
+    fn kinds(self) -> [bool; 4] {
+        match self {
+            Preference::FaHa => [false, false, true, true],
+            Preference::UpTo73 => [false, true, true, true],
+            Preference::UpTo154 => [true, true, true, true],
+        }
+    }
+
+    /// Whether `kind` is one of the compressors it allows.
+    pub fn allows(self, kind: CellKind) -> bool {
+        KINDS
+            .iter()
+            .zip(self.kinds())
+            .any(|(&k, on)| on && k == kind)
+    }
+}
+
+/// The circuit of a preference, forced even when another circuit beats it.
+#[derive(Debug, Clone)]
+pub struct Preferred {
+    pub preference: Preference,
+    pub circuit: Reduction,
+    /// Some option of the front is no worse in area and delay and better in one.
+    pub dominated: bool,
+}
+
+/// `a` is no worse than `b` in area and delay and better in one.
+pub fn dominates(a: &Reduction, b: &Reduction) -> bool {
+    let (a, b) = (a.metrics(), b.metrics());
+    a.area <= b.area && a.delay <= b.delay && (a.area, a.delay) != (b.area, b.delay)
 }
 
 /// Cell kinds in the order they take the earliest points of a column.
@@ -120,13 +171,35 @@ pub fn optimize(matrix: &DotMatrix, profile: Option<&Profile>, costs: Costs) -> 
         };
     }
     pool.extend(heuristic);
-    pool.retain(|r| match profile {
+    let done = |r: &Reduction| match profile {
         Some(p) => p.reached(r),
         None => r.is_complete(),
-    });
+    };
+    pool.retain(done);
+    let circuits = front(pool);
+    let preferred = Preference::ALL
+        .into_iter()
+        .filter_map(|preference| {
+            let plan = greedy(
+                &start,
+                &goal,
+                &costs,
+                wallace_target,
+                Policy::Largest,
+                preference.kinds(),
+            )?;
+            let circuit = replay(matrix, &plan, costs);
+            done(&circuit).then(|| Preferred {
+                preference,
+                dominated: circuits.iter().any(|f| dominates(f, &circuit)),
+                circuit,
+            })
+        })
+        .collect();
     Options {
         mode,
-        circuits: front(pool),
+        circuits,
+        preferred,
     }
 }
 
@@ -269,6 +342,9 @@ enum Policy {
     /// Wallace's: every FA the points allow, in every column; an HA only if still over the
     /// target (AJU-10).
     AllFa,
+    /// The largest compressor that fits the free points, in every column, while 3 are free;
+    /// an HA only if still over the target (AJU-15).
+    Largest,
 }
 
 /// The heuristic's level rules: the targets of Dadda or Wallace, each policy, with and
@@ -277,7 +353,12 @@ fn greedy_family(start: &State, goal: &Goal, costs: &Costs, kinds: [bool; 4]) ->
     let counters = kinds[0] || kinds[1];
     let mut out = Vec::new();
     for targets in [dadda_target as fn(u32) -> Option<u32>, wallace_target] {
-        for policy in [Policy::Classic, Policy::EveryFa, Policy::AllFa] {
+        for policy in [
+            Policy::Classic,
+            Policy::EveryFa,
+            Policy::AllFa,
+            Policy::Largest,
+        ] {
             for with in [false, true] {
                 if with && !counters {
                     continue;
@@ -327,6 +408,11 @@ fn greedy(
                     incoming[c + bit] += 1;
                 }
             };
+            if policy == Policy::Largest {
+                while let Some(k) = (0..3).find(|&k| kinds[k] && free >= KINDS[k].inputs() as u32) {
+                    form(k, &mut choice, &mut free, &mut height);
+                }
+            }
             if policy == Policy::AllFa {
                 while free >= 3 {
                     if kinds[1] && free >= 7 && height >= target + 6 {

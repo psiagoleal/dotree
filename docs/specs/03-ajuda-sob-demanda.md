@@ -20,7 +20,7 @@ Do mais leve ao mais completo. Cada degrau é pedido separadamente.
 | **Próxima jogada** | Destaca os pontos de uma célula que a solução Dadda formaria agora | sim | não |
 | **Limite inferior** | O menor número possível de FA | sim | sim |
 | **Solução automática** | A solução de Dadda, a de Dadda (Parhami) (AJU-13) ou a de Wallace (AJU-10), cada uma pedida à parte, a partir da matriz inicial, num painel à parte | sim | sim |
-| **Otimizador** | Os circuitos não dominados em área e atraso, numa expressão ou num perfil (AJU-14) | sim | sim |
+| **Otimizador** | Os circuitos não dominados em área e atraso, numa expressão ou num perfil (AJU-14), e o circuito da compressão preferida (AJU-15) | sim | sim |
 
 ### Catálogo de dicas (v0.1)
 
@@ -252,10 +252,12 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   busca. Ela para na maior área entre as opções da heurística ou desiste depois de
   1 000 000 de níveis tentados, o limite do AJU-12. Nesse caso, as opções valem como
   exatas até a última área terminada. Acima de 64 pontos, só a heurística roda.
-  **Heurística:** regras nível a nível, com os alvos de Dadda ou de Wallace e uma de três
+  **Heurística:** regras nível a nível, com os alvos de Dadda ou de Wallace e uma de quatro
   políticas: HA só quando falta reduzir 1 (Dadda), FA sempre que há 3 pontos livres
-  (Dadda (Parhami)) ou todos os FA que os pontos permitem (Wallace). Cada regra roda com e
-  sem os contadores que valem a pena. A elas se somam as soluções de Dadda, Dadda
+  (Dadda (Parhami)), todos os FA que os pontos permitem (Wallace) ou o maior compressor
+  que cabe nos pontos livres, em toda coluna, desde o primeiro nível (MT-50). Cada regra
+  roda com e sem os contadores que valem a pena. Sem a última, um 15:4 só entrava quando
+  a coluna precisava descer 14 pontos de uma vez, e um 15:4 barato ficava de fora. A elas se somam as soluções de Dadda, Dadda
   (Parhami) e Wallace. As opções são a fronteira de tudo o que foi achado, então nenhuma
   é dominada por esses três métodos.
   **Onde roda:** como o AJU-12 (MT-42), no *worker*, ao abrir o exercício e depois de
@@ -275,6 +277,8 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   - o 32 × 32 e o perfil de 26 pontos vão pela heurística;
   - com um 7:3 de área 2, `{7; 1,1,1}` dá um contador (2 e 3 $A_{FA}$ e $T_{FA}$);
   - um perfil que a entrada já atinge dá uma opção sem células;
+  - com um 15:4 de 8 $A_{FA}$ e 3 $T_{FA}$, as duas colunas de 15 pontos de
+    `A+B+…+O` (2 bits cada) vão por um 15:4 cada: (19; 6), antes (24; 7) (MT-50);
   - o CPA da busca segue CMP-10;
   - as regras com os alvos e a política de cada método reproduzem a área e o atraso dele
     em R1.
@@ -286,6 +290,39 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   exercício reaberto e o diálogo que continua aberto. Teste de ponta a ponta: R1 com
   interação durante a busca (GER-06), a opção 2 aplicada e verificada; o 32 × 32 pela
   heurística.
+
+- **AJU-15** — Vista a etapa 1 do otimizador, o sistema DEVE oferecer a **compressão
+  preferida**: "Automática" (só as opções do AJU-14, o padrão) ou "maior compressor
+  primeiro" com FA e HA, até o 7:3 ou até o 15:4. Escolhida uma preferência, o circuito
+  dela aparece abaixo das opções, com as métricas e a marca "Dominado", quando uma opção
+  do otimizador tem área e atraso menores ou iguais e um dos dois menor, ou "Não
+  dominado". Ele entra na comparação como uma coluna a mais e, com a etapa 2, mostra os
+  níveis e "Usar o circuito da preferência", confirmado e num passo de desfazer,
+  contado como uma opção aplicada (`help.optimizerApplied`). Escolher não conta ajuda nem
+  vai para o arquivo: é da página, e volta a "Automática" ao abrir outro exercício.
+  **Regra:** em cada coluna, desde o primeiro nível, o maior compressor da preferência
+  que cabe nos pontos livres, enquanto há 3 livres; um HA só quando a coluna ainda passa
+  do alvo de Wallace; depois, o CPA (ou o perfil). O circuito é **forçado**: aparece
+  mesmo quando é pior. Com os custos padrão um contador custa a rede de FA que o forma
+  (ADR 0005) e só empata ou perde; com custos próprios menores, pode ganhar.
+  **Onde roda:** com o otimizador, no *worker*. A sessão só refaz pelas regras o circuito
+  da preferência escolhida, na primeira vez em que é escolhida: refazer os três quando a
+  resposta chega segurava a página por 133 ms no 32 × 32, contra 62 ms sem eles. Ela o
+  recusa quando quebra uma regra, não está completo ou usa um compressor que a
+  preferência não permite, e a preferência some do seletor; a marca de dominado é
+  calculada pela sessão, não lida da resposta.
+  *Prova:* testes do núcleo: em `A+B+…+O`, até o 15:4 forma um 15:4 em cada coluna de 15
+  no nível 0 e, com os custos padrão, é dominado; até o 7:3 forma quatro 7:3; FA e HA,
+  dez FA; com o 15:4 barato, o circuito dele não é dominado; R1 e `{5,5; 1,1,1,1}` têm
+  um circuito por preferência, completo e verificado (ou no perfil). Testes da ponte: em
+  R1, os circuitos vêm depois das opções (FA e HA não dominado; até o 7:3, (15; 7),
+  dominado), refeitos só quando pedidos, sem contar ajuda, aplicáveis depois da etapa 2;
+  preferência desconhecida recusa a resposta; circuito com compressor proibido ou
+  incompleto é recusado quando escolhido. Teste de ponta a ponta: em R1 a preferência
+  até o 7:3, pelo *worker*, sai dominada e entra na comparação; no 32 × 32 a maior
+  tarefa durante a busca fica abaixo de 100 ms. Testes de componente:
+  seletor só depois da etapa 1, texto, marca, coluna na comparação, sem contar ajuda;
+  níveis com a etapa 2 e a substituição.
 
 ## Fora de escopo
 

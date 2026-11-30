@@ -10,7 +10,12 @@
 ## Em aberto: v0.3 (entrega em 03/12/2026; decidido em 2026-11-13)
 
 - [ ] [MT-47](plano-pos-v0.1.md#mt-47-publicar-a-v030) — Publicar a v0.3.0.
+- [ ] [MT-50](plano-pos-v0.1.md#mt-50-compressão-preferida-e-maior-compressor-primeiro) — Compressão preferida (forçada e marcada) e a regra do maior compressor primeiro no otimizador.
+- [ ] [MT-52](plano-pos-v0.1.md#mt-52-contador-315) — Contador 31:5 (26 A_FA e 9 T_FA por padrão).
+- [ ] [MT-51](plano-pos-v0.1.md#mt-51-comparação-melhorada) — Comparação melhorada: colunas, ordem e diferenças.
 - [ ] [MT-48](plano-pos-v0.1.md#mt-48-vídeos-automatizados) — Vídeos de todas as funcionalidades, gerados pelo Playwright.
+- [ ] [MT-53](plano-pos-v0.1.md#mt-53-interface-em-etapas) — Interface em etapas (versão enxuta: barra que navega a página).
+- [ ] [MT-54](plano-pos-v0.1.md#mt-54-limites-maiores) — Limites maiores (64 × 64), depois da entrega.
 
 ## Depois da v0.2 (ordem por dependências)
 

@@ -86,6 +86,10 @@ test('R1: the page answers while the optimizer runs, and an option applies and v
 		/área 15 A_FA; atraso 5,5 T_FA\.$/
 	);
 	await expect(page.getByTestId('comparison-table')).toContainText('Otimizador, opção 2');
+	// MT-50: a preferred compression adds its circuit, through the worker too (AJU-15).
+	await page.getByRole('combobox', { name: 'Compressão preferida' }).selectOption('upTo73');
+	await expect(page.getByTestId('optimizer-preferred-mark')).toHaveText(/^Dominado:/);
+	await expect(page.getByTestId('comparison-table')).toContainText('Preferência: até o 7:3');
 
 	await page.getByRole('button', { name: 'Ver as opções do otimizador nível a nível' }).click();
 	await show(page).click();
@@ -127,6 +131,9 @@ test('the 32 x 32 multiplier gets the heuristic, without freezing the page (MT-4
 		`MT-46 32 x 32: build ${build.toFixed(0)} ms; options after ${Date.now() - t0} ms; longest task meanwhile ${longest.toFixed(0)} ms`
 	);
 	expect(build).toBeLessThan(1000);
+	// MT-50: the preferred circuits are replayed only when chosen; replaying the three as
+	// the answer arrived made this task 133 ms.
+	expect(longest).toBeLessThan(100);
 	await ask.click();
 	await show(page).click();
 	await expect(page.getByTestId('optimizer-mode')).toHaveText(/^Heurística:/);

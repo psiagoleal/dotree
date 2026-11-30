@@ -470,7 +470,7 @@
 	"guide_help_hint": "Hint: a fact about the current state, such as the tallest column or how many levels are left, without saying which cell to form.",
 	"guide_help_next": "Next move: highlights the dots of the cell Dadda's method would form now; it is formed only if you confirm.",
 	"guide_help_bound": "Lower bound: the smallest possible number of FAs; then, why fewer cannot do.",
-	"guide_help_solutions": "The solutions of Dadda, Dadda (Parhami) and Wallace, for height profiles the optimal solution, and the optimizer, with the options not dominated in area and delay: first area and delay, then the levels. Once the levels are seen, a solution or option can replace your circuit in one undoable step; using it is logged too.",
+	"guide_help_solutions": "The solutions of Dadda, Dadda (Parhami) and Wallace, for height profiles the optimal solution, and the optimizer, with the options not dominated in area and delay and, if you choose a preferred compression, the circuit of the largest compressor first, even when it is worse: first area and delay, then the levels. Once the levels are seen, a solution or option can replace your circuit in one undoable step; using it is logged too.",
 	"guide_help_block": "Block name, for height profiles only: which known block the profile describes.",
 	"guide_help_free": "Not counted: the Rules, this guide, the cell costs and the comparison of solutions, which only shows what you have already seen.",
 	"guide_limits_title": "Limitations",
@@ -527,6 +527,48 @@
 	"optimizer_result": "Option {n}, result",
 	"optimizer_output": "Option {n}, output at the profile",
 	"optimizer_applied": "Option {n} of the optimizer applied. Undo brings your circuit back.",
+	"optimizer_preference_label": "Preferred compression",
+	"optimizer_preference_auto": "Automatic: only the non-dominated options",
+	"optimizer_preference_faHa": "Largest compressor first: FA and HA",
+	"optimizer_preference_upTo73": "Largest compressor first: up to the 7:3",
+	"optimizer_preference_upTo154": "Largest compressor first: up to the 15:4",
+	"optimizer_preference_name_faHa": "FA and HA",
+	"optimizer_preference_name_upTo73": "up to the 7:3",
+	"optimizer_preference_name_upTo154": "up to the 15:4",
+	"optimizer_preference_rule": "In every column, from the first level, the largest compressor of the preference that fits the free points; an HA only when the column is still over Wallace's target. The circuit is shown even when it is worse than the optimizer's options.",
+	"optimizer_preferred": [
+		{
+			"declarations": ["input name", "input levels", "input cells", "input area", "input delay"],
+			"selectors": ["levels"],
+			"match": {
+				"levels=1": "Preference (largest compressor first, {name}): {levels} level; {cells}; area {area} A_FA; delay {delay} T_FA.",
+				"levels=*": "Preference (largest compressor first, {name}): {levels} levels; {cells}; area {area} A_FA; delay {delay} T_FA."
+			}
+		}
+	],
+	"optimizer_preferred_cpa": [
+		{
+			"declarations": ["input name", "input levels", "input cells", "input area", "input delay"],
+			"selectors": ["levels"],
+			"match": {
+				"levels=1": "Preference (largest compressor first, {name}): {levels} level and the CPA; {cells}; area {area} A_FA; delay {delay} T_FA.",
+				"levels=*": "Preference (largest compressor first, {name}): {levels} levels and the CPA; {cells}; area {area} A_FA; delay {delay} T_FA."
+			}
+		}
+	],
+	"optimizer_preferred_dominated": "Dominated: one of the optimizer's options has no more area and no more delay, and less of one.",
+	"optimizer_preferred_front": "Not dominated: no option of the optimizer is better in area and delay.",
+	"optimizer_preferred_title": "Preference ({name}), level by level",
+	"optimizer_preferred_level": "Preference, level {level}",
+	"optimizer_preferred_cpa_level": "Preference, level {level}: CPA",
+	"optimizer_preferred_result": "Preference, result",
+	"optimizer_preferred_output": "Preference, output at the profile",
+	"optimizer_use_preferred": "Use the preferred circuit",
+	"optimizer_confirm_use_preferred_title": "Replace your circuit with the preferred one?",
+	"optimizer_preferred_applied": "Preferred circuit applied. Undo brings your circuit back.",
+	"comparison_preferred": "Preference: {name}",
+	"comparison_heights_title_preferred": "Height table: preference ({name})",
+	"comparison_heights_export_preferred": "Download heights of the preference ({name}) (Markdown)",
 	"comparison_optimizer": "Optimizer, option {n}",
 	"comparison_missing_optimizer": "The optimizer's options come in here once you ask for their metrics.",
 	"comparison_heights_title_optimizer": "Height table: option {n} of the optimizer",

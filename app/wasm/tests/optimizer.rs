@@ -52,16 +52,18 @@ fn aju14_the_session_waits_for_the_worker_and_takes_its_options() {
 
     let shown = parse(&s.optimizer(false).unwrap());
     assert_eq!(
-        shown,
-        json!({"mode": "exactUpTo", "upTo": 1550, "count": 2})
+        (&shown["mode"], &shown["upTo"], &shown["count"]),
+        (&json!("exactUpTo"), &json!(1550), &json!(2))
     );
+    assert_eq!(shown["preferred"].as_array().unwrap().len(), 3);
     assert_eq!(log(&s), (1, 0, 0));
     assert_eq!(s.shown_optimizer().map(|v| parse(&v)), Some(shown));
     assert_eq!(log(&s), (1, 0, 0), "shown again uncounted");
     let first = s.optimizer_option(0).unwrap();
     assert_eq!(metrics(&first), (1450, 600));
     assert_eq!(metrics(&s.optimizer_option(1).unwrap()), (1500, 550));
-    assert!(s.optimizer_option(2).is_none());
+    // Options 2 to 4 are the preferred circuits (AJU-15), then none.
+    assert!(s.optimizer_option(5).is_none());
 }
 
 #[test]
@@ -177,4 +179,91 @@ fn aju14_a_bad_request_has_no_options() {
         r#"{"expression":"A*B","widths":{"A":2,"B":2},"costs":{"faArea":0,"faDelay":1,"haArea":1,"haDelay":1}}"#,
     ));
     assert_eq!(v["options"], Value::Null);
+}
+
+#[test]
+fn aju15_each_preference_comes_after_the_front_marked_when_dominated() {
+    let mut s = r1();
+    s.adopt_optimizer(&in_worker(&s)).unwrap();
+    assert_eq!(s.optimizer_preferred("faHa"), None, "nothing before step 1");
+    let shown = parse(&s.optimizer(false).unwrap());
+    assert_eq!(shown["count"], 2);
+    assert_eq!(shown["preferred"], json!(["faHa", "upTo73", "upTo154"]));
+    // Replayed only when asked for: options 2, 3 and 4 after the front.
+    assert!(s.optimizer_option(3).is_none(), "not replayed yet");
+    let pick = |s: &mut Session, name: &str| parse(&s.optimizer_preferred(name).unwrap());
+    assert_eq!(
+        pick(&mut s, "faHa"),
+        json!({"index": 2, "dominated": false})
+    );
+    assert_eq!(
+        pick(&mut s, "upTo73"),
+        json!({"index": 3, "dominated": true})
+    );
+    assert_eq!(
+        pick(&mut s, "upTo73"),
+        json!({"index": 3, "dominated": true})
+    );
+    assert_eq!(s.optimizer_preferred("best"), None);
+    assert_eq!(metrics(&s.optimizer_option(2).unwrap()), (1450, 600));
+    let c73 = parse(&s.optimizer_option(3).unwrap().snapshot());
+    assert_eq!(c73["metrics"]["c73"], 1);
+    assert_eq!(metrics(&s.optimizer_option(3).unwrap()), (1500, 700));
+    assert!(s.optimizer_option(4).is_none(), "upTo154 not asked for");
+    assert!(s.optimizer_option(5).is_none());
+    assert_eq!(log(&s), (1, 0, 0), "choosing is uncounted");
+    s.optimizer(true).unwrap();
+    assert!(s.apply_optimizer_option(3));
+    assert_eq!(metrics(&s), (1500, 700));
+    assert_eq!(log(&s), (1, 1, 1));
+}
+
+#[test]
+fn aju15_a_preferred_circuit_with_a_compressor_its_preference_forbids_is_refused() {
+    let names: String = "ABCDEFGHIJKLMNO"
+        .chars()
+        .map(|c| format!("\"{c}\":2,"))
+        .collect();
+    let open = || {
+        Session::open(
+            "A+B+C+D+E+F+G+H+I+J+K+L+M+N+O",
+            &format!("{{{}}}", names.trim_end_matches(',')),
+        )
+        .unwrap()
+    };
+    let mut s = open();
+    let good = parse(&in_worker(&s));
+    // An unknown preference refuses the answer.
+    let mut v = good.clone();
+    v["preferred"][0]["preference"] = "best".into();
+    assert_eq!(s.adopt_optimizer(&v.to_string()), None);
+    // The 15:4 circuit labelled up to 7:3, and a broken one: refused when chosen.
+    let mut v = good.clone();
+    v["preferred"][1]["option"] = good["preferred"][2]["option"].clone();
+    v["preferred"][2]["option"]["levels"]
+        .as_array_mut()
+        .unwrap()
+        .pop();
+    assert_eq!(s.adopt_optimizer(&v.to_string()).as_deref(), Some("ok"));
+    s.optimizer(false).unwrap();
+    assert_eq!(s.optimizer_preferred("upTo73"), None);
+    assert_eq!(s.optimizer_preferred("upTo154"), None);
+    assert!(s.optimizer_option(4).is_none());
+    let shown = parse(&s.shown_optimizer().unwrap());
+    assert_eq!(
+        shown["preferred"],
+        json!(["faHa"]),
+        "the refused ones are gone"
+    );
+    // The good answer: up to the 15:4 is dominated under the default costs.
+    let mut s = open();
+    assert_eq!(s.adopt_optimizer(&good.to_string()).as_deref(), Some("ok"));
+    s.optimizer(false).unwrap();
+    let up = parse(&s.optimizer_preferred("upTo154").unwrap());
+    assert_eq!(up["dominated"], true);
+    // Here, without the worker, the circuits are ready at once.
+    let mut s = open();
+    s.search_optimizer_here();
+    s.optimizer(false).unwrap();
+    assert_eq!(parse(&s.optimizer_preferred("upTo154").unwrap()), up);
 }
