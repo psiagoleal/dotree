@@ -30,6 +30,7 @@
 	import ProfileStatus from './ProfileStatus.svelte';
 	import Rules from './Rules.svelte';
 	import SolutionHelp from './SolutionHelp.svelte';
+	import type { PreferenceChoice } from '#lib/preference.ts';
 	import VerifyView from './VerifyView.svelte';
 	import VhdlView from './VhdlView.svelte';
 
@@ -125,6 +126,9 @@
 	// MT-46: the optimizer runs the same way, for an expression or a profile, after the
 	// optimum's search in the same worker.
 	let optimizer = $state(untrack(() => session.optimizerSearch()));
+	// MT-50: the preferred compression (AJU-15), chosen in the optimizer, shown in the
+	// comparison too.
+	let preference = $state<PreferenceChoice>('auto');
 	let optimizerGen = 0;
 	$effect(() => {
 		void costsKey;
@@ -424,13 +428,14 @@
 					helps = session.helpLog();
 					refresh(methodTexts(method).applied);
 				}}
-				onapplyOption={(n) => {
+				onapplyOption={(text) => {
 					helps = session.helpLog();
-					refresh(m.optimizer_applied({ n }));
+					refresh(text);
 				}}
+				bind:preference
 			/>
 		{/key}
-		<Comparison {session} {snap} {helps} />
+		<Comparison {session} {snap} {helps} {preference} />
 	</section>
 
 	<HeightTable rows={heightRows} markdown={(h) => session.heightTableMarkdown(h)} />

@@ -9,17 +9,21 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import HeightTable from './HeightTable.svelte';
+	import { chosen, preferenceName, type PreferenceChoice } from '#lib/preference.ts';
 
 	let {
 		session,
 		snap,
-		helps
+		helps,
+		preference = 'auto'
 	}: {
 		session: CompressionSession;
 		/** The student's latest snapshot. */
 		snap: Snapshot;
 		/** The help log: a new one means a solution may have been revealed. */
 		helps: HelpLog;
+		/** The optimizer's preferred compression (AJU-15): its circuit gets a column. */
+		preference?: PreferenceChoice;
 	} = $props();
 
 	const id = $props.id();
@@ -87,7 +91,26 @@
 			}));
 			return one ? [one] : [];
 		}).flat();
-		return [...methods, ...options];
+		// The preferred circuit (AJU-15), like an option.
+		const pick = chosen(session, optimizer, preference);
+		const preferred = pick
+			? reading(
+					() => session.optimizerOption(pick.index),
+					(s): Shown => {
+						const name = preferenceName(pick.preference);
+						return {
+							key: 'optimizer-preferred',
+							label: m.comparison_preferred({ name }),
+							snap: s.snapshot(),
+							heights: path ? s.heightTable() : null,
+							again: () => session.optimizerOption(pick.index),
+							heightsTitle: m.comparison_heights_title_preferred({ name }),
+							heightsExport: m.comparison_heights_export_preferred({ name })
+						};
+					}
+				)
+			: null;
+		return [...methods, ...options, ...(preferred ? [preferred] : [])];
 	});
 
 	const columns = $derived([

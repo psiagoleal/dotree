@@ -647,3 +647,51 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
   `k1_in`), como a porta `R_IN`; as saídas das células e os produtos parciais não mudam.
   O GHDL simula `nomes_s_k` (`S + K + 2S + A`, 64 casos corretos) e acusa o caso quando a
   correção é desfeita.
+
+## v0.3: pedidos depois da *tag* (reunião com o professor, 2026-11-26)
+
+- **O que se viu:** o otimizador preferia FA a 15:4 mesmo podendo usar o 15:4 desde o
+  início. Com os custos padrão isso está certo: o 15:4 custa a rede de 11 FA que o forma
+  (5 de profundidade, ADR 0005) e só empata ou perde. Mas, com um 15:4 barato, as regras
+  da heurística ainda o deixavam de fora: só o usavam quando a coluna precisava descer 14
+  pontos de uma vez.
+- **Pedidos:** escolher o tipo de compressão preferido (decisão do autor: **forçar** o tipo
+  e marcar o circuito como dominado, não só desempatar); melhorar a comparação; interface
+  em etapas; compressor 31:5 (padrão 26 $A_{FA}$ e 9 $T_{FA}$, dois 15:4 e uma soma de 4
+  bits em *ripple*, trocável como os outros); limites maiores, se der tempo.
+- **Valores de tecnologia** (ASIC, *full-custom*, FPGA) para os custos: perguntados ao
+  professor; não entram sem fonte.
+- **Ordem (autor, 2026-11-26):** MT-50 → MT-52 → MT-51 → MT-48, MT-53 enxuto e MT-54
+  depois da entrega; o tempo é reavaliado entre uma etapa e outra.
+
+### MT-50: Compressão preferida e maior compressor primeiro
+- **Objetivo:** regra "maior compressor primeiro" na heurística do otimizador e seletor de
+  compressão preferida (AJU-15), cujo circuito aparece mesmo quando é dominado.
+- **Depende de:** MT-46
+- **Critério de aceite:** com um 15:4 de 8 e 3, as colunas de 15 de `A+B+…+O` vão por um
+  15:4 cada; com os custos padrão, as opções do otimizador não mudam; o circuito de cada
+  preferência é completo, verificado e marcado; o 32 × 32 não segura a página por mais de
+  100 ms.
+- **Feito (2026-11-28):** política `Largest` na família da heurística: a fronteira com o
+  15:4 barato foi de (24; 7) para (19; 6). Seletor "Compressão preferida" na etapa 1, com
+  o circuito, a marca, a coluna na comparação, os níveis e "Usar o circuito da
+  preferência" com a etapa 2. A sessão refaz só o circuito escolhido: refazer os três ao
+  chegar a resposta levava a maior tarefa do 32 × 32 de 62 para 133 ms.
+
+### MT-51: Comparação melhorada
+- **Objetivo:** escolher as colunas, ordenar e destacar as diferenças (níveis, células por
+  tipo, área, atraso).
+- **Depende de:** MT-50
+
+### MT-52: Contador 31:5
+- **Objetivo:** contador 31:5 no núcleo, no VHDL (GHDL e ModelSim), na interface e no
+  otimizador; padrão de 26 $A_{FA}$ e 9 $T_{FA}$ na ADR 0005, trocável.
+- **Depende de:** MT-50
+
+### MT-53: Interface em etapas
+- **Objetivo:** versão enxuta: uma barra de etapas (Expressão → Matriz → Redução →
+  Soluções e otimizador → Comparação → Verificação e VHDL) que navega pela página atual.
+- **Depende de:** MT-51, MT-52
+
+### MT-54: Limites maiores
+- **Objetivo:** o degrau 2 dos limites (64 × 64), depois da entrega.

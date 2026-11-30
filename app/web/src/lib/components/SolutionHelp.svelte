@@ -12,6 +12,7 @@
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import MethodSolution from './MethodSolution.svelte';
 	import OptimizerHelp from './OptimizerHelp.svelte';
+	import type { PreferenceChoice } from '#lib/preference.ts';
 
 	let {
 		session,
@@ -20,6 +21,7 @@
 		onhelp,
 		onapply,
 		onapplyOption = () => {},
+		preference = $bindable('auto'),
 		readOnly = false
 	}: {
 		session: CompressionSession;
@@ -30,8 +32,11 @@
 		onhelp: () => void;
 		/** The circuit was replaced by the solution of `method` (AJU-09). */
 		onapply: (method: Method) => void;
-		/** The circuit was replaced by option `n` of the optimizer (AJU-14). */
-		onapplyOption?: (n: number) => void;
+		/** The circuit was replaced by an option of the optimizer or by the preferred circuit
+		 *  (AJU-14, AJU-15); `text` says which. */
+		onapplyOption?: (text: string) => void;
+		/** The optimizer's preferred compression (AJU-15). */
+		preference?: PreferenceChoice;
 		/** Below 768 px (GER-10): the circuit cannot be changed from here either. */
 		readOnly?: boolean;
 	} = $props();
@@ -88,7 +93,15 @@
 		<MethodSolution {session} {method} {view} {onhelp} onapply={() => onapply(method)} {readOnly} />
 	{/each}
 
-	<OptimizerHelp {session} {view} search={optimizer} {onhelp} onapply={onapplyOption} {readOnly} />
+	<OptimizerHelp
+		{session}
+		{view}
+		search={optimizer}
+		{onhelp}
+		onapply={onapplyOption}
+		bind:preference
+		{readOnly}
+	/>
 </div>
 
 <ConfirmDialog

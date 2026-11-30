@@ -8,8 +8,8 @@
 ## Último turno
 
 - **Branch:** `main`
-- **Data:** 2026-11-19
-- **Commit:** `77be642` (MT-46, #65); última *tag* `v0.2.0`.
+- **Data:** 2026-11-28
+- **Commit:** `3455ec1` (MT-47, #66); última *tag* `v0.3.0`.
 
 ## Metas cumpridas / Em andamento / Próximo passo
 
@@ -252,10 +252,20 @@
       da release conferidas com o `awk` do `release.yml`). ModelSim ASE 10.1d: os 18 casos
       de `vhdl_referencia` sem avisos e com o veredito esperado (14 corretos, 4 estragados
       acusados). 356 testes Rust, 222 de unidade/componente, 67 e2e.
-- [ ] Falta (autor): *tag* `v0.3.0` depois do merge; conferir o workflow Release, a release,
-      a imagem `0.3.0` no GHCR sem login e o site com "versão 0.3.0".
-- [ ] Depois: MT-48 (vídeos pelo Playwright sobre o site da v0.3.0). O MT-41 fica para
-      depois da entrega.
+- [x] MT-47 mesclado (#66) e *tag* `v0.3.0` criada pelo autor.
+- [ ] Falta (autor): confirmar o workflow Release, a release, a imagem `0.3.0` no GHCR sem
+      login e o site com "versão 0.3.0".
+- [x] Reunião com o professor (2026-11-26): o otimizador preferia FA ao 15:4. Com os custos
+      padrão está certo (o 15:4 é a rede de 11 FA, ADR 0005), mas um 15:4 barato ficava
+      de fora. Novos tickets MT-50 a MT-54; valores de tecnologia perguntados ao professor.
+- [x] MT-50 preparado: regra do maior compressor primeiro na heurística (15:4 barato nas
+      colunas de 15: (24; 7) → (19; 6)) e compressão preferida forçada e marcada (AJU-15),
+      com seletor, coluna na comparação, níveis e "Usar". A sessão refaz só o circuito
+      escolhido (32 × 32: 62 ms de maior tarefa, contra 133 refazendo os três). 361
+      testes Rust, 224 de unidade/componente, 67 e2e; 12 mutações pegas (uma depois de
+      reforçar o teste).
+- [ ] Depois: MT-52 (31:5) → MT-51 (comparação) → MT-48 (vídeos) → MT-53 enxuto; MT-54 e
+      MT-41 depois da entrega. O tempo é reavaliado entre uma etapa e outra.
 - Mensagens de commit antigas (a do MT-31a, `90df97e`, e outras) citam material não
   público; ficam no histórico, porque reescrevê-lo pede *force push* no `main` (ADR 0003).
 
@@ -302,6 +312,7 @@
 
 | Data | Commit | Resumo | MT |
 |------|--------|--------|----|
+| 2026-11-28 | `3455ec1` | v0.3.0 (#66); compressão preferida e maior compressor primeiro | MT-47, MT-50 |
 | 2026-11-19 | `77be642` | otimizador (#65); preparação da v0.3.0 | MT-46, MT-47 |
 | 2026-11-19 | `19ad5c3` | busca do ótimo no *worker* (#64); otimizador | MT-42, MT-46 |
 | 2026-11-19 | `86a94c5` | limites e zoom (#63); busca do ótimo no *worker* | MT-25a, MT-42 |

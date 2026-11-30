@@ -8,6 +8,22 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+### Adicionado
+- **Compressão preferida no otimizador:** vista a etapa 1, um seletor oferece
+  "Automática" ou "maior compressor primeiro" com FA e HA, até o 7:3 ou até o 15:4. O
+  circuito da preferência forma, em cada coluna e desde o primeiro nível, o maior
+  compressor que cabe; aparece mesmo quando é pior, marcado "Dominado" ou "Não
+  dominado", entra na comparação e, com a etapa 2, mostra os níveis e pode substituir o
+  circuito num passo de desfazer. Com os custos padrão o 15:4 custa a rede de 11 FA e só
+  empata ou perde, e a marca mostra isso (AJU-15, MT-50).
+
+### Corrigido
+- **O otimizador deixava de fora contadores baratos.** As regras da heurística só usavam
+  um 15:4 quando a coluna precisava descer 14 pontos de uma vez. Com um 15:4 de 8
+  $A_{FA}$ e 3 $T_{FA}$, as duas colunas de 15 pontos de `A+B+…+O` davam (24; 7) com um
+  7:3 e FA; com a regra nova do maior compressor primeiro, dão (19; 6) com um 15:4 em
+  cada coluna. Com os custos padrão, as opções não mudam (AJU-14, MT-50).
+
 ## [0.3.0] - 2026-11-19
 
 Terceira versão, a da entrega do mestrado: ao exercício da v0.2 somam-se a solução Dadda
