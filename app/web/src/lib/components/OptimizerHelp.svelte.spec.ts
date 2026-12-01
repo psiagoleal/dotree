@@ -136,7 +136,11 @@ describe('Optimizer (AJU-14, MT-46)', () => {
 	});
 
 	it('a profile has options too, at the profile', async () => {
-		const { d } = await opened(core.openSession('{5,5; 1,1,1,1}', {}));
+		const { session, d } = await opened(core.openSession('{5,5; 1,1,1,1}', {}));
+		// A profile's optimum is searched in the real worker, and its end re-creates the
+		// solution panels with any dialog open in them. In the app the optimizer comes after
+		// the optimum, in the same worker; here, so too.
+		await expect.poll(() => session.optimalSearch()).not.toBe('pending');
 		d.settle[0](true, searchOptimizer(d.requests[0]));
 		await ask().click();
 		await show().click();
