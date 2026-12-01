@@ -47,8 +47,19 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
     conjuntos foram refeitos: LUT6 7,5 e 18,5 $A_{FA}$; LUT4 11,5 e 27.
   - Links para a documentação no painel de custos, no do VHDL (spec 06) e na ajuda do
     otimizador (spec 03) (GER-12, VHD-12, ADR 0006, MT-56).
+- **Comparação melhorada:** caixas escolhem quais soluções aparecem na tabela, e um
+  seletor as ordena por área, atraso, área × atraso ou níveis (o seu circuito fica
+  sempre primeiro). O menor valor de cada linha de custo sai em negrito, e uma caixa
+  mostra a diferença de cada solução para o seu circuito, como "17 (+2)". O que é não
+  dominado continua calculado entre todas as soluções pedidas. Nada disso conta ajuda nem
+  vai para o arquivo (AJU-16, MT-51).
 
 ### Corrigido
+- **Teste instável do otimizador num perfil.** No teste, a busca do otimizador era
+  simulada e terminava antes da busca do ótimo, que rodava no *worker* de verdade. Quando
+  o ótimo terminava com o diálogo aberto, o painel de soluções era recriado e o diálogo
+  sumia. Agora o teste espera o ótimo, como acontece no app, onde as duas buscas usam o
+  mesmo *worker* em ordem (MT-46).
 - **O otimizador deixava de fora contadores baratos.** As regras da heurística só usavam
   um 15:4 quando a coluna precisava descer 14 pontos de uma vez. Com um 15:4 de 8
   $A_{FA}$ e 3 $T_{FA}$, as duas colunas de 15 pontos de `A+B+…+O` davam (24; 7) com um

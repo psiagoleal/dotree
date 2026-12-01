@@ -248,6 +248,19 @@ test('comparing R2 with Dadda and Wallace: only what was revealed, nothing count
 	await expect(rows.last()).toHaveText(/Não dominada\s*não\s*não\s*sim/);
 	await expect(comparison.locator('[data-testid^="height-table-"]')).toHaveCount(0);
 
+	// MT-51 (AJU-16): ordered by area, with the difference to R2; nothing is counted.
+	await comparison.getByLabel('Ordenar as soluções por').selectOption({ label: 'área' });
+	await comparison.getByLabel('Mostrar a diferença para o seu circuito').check();
+	await expect(rows.nth(0)).toHaveText(/Seu circuito\s*Wallace\s*Dadda \(clássico\)/);
+	await expect(rows.nth(1)).toHaveText(/Área \(A_FA\)\s*15\s*14,5 \(\u22120,5\)\s*17 \(\+2\)/);
+	await expect(rows.nth(1).locator('td.best')).toHaveText('14,5 (\u22120,5)');
+	await comparison
+		.getByRole('group', { name: 'Circuitos na tabela' })
+		.getByLabel('Dadda (clássico)')
+		.uncheck();
+	await expect(rows.nth(0)).toHaveText(/Seu circuito\s*Wallace$/);
+	await expect(page.getByTestId('help-log')).toHaveText(log);
+
 	// Wallace's levels bring its height table into the comparison.
 	await page.getByRole('button', { name: 'Ver a solução de Wallace nível a nível' }).click();
 	await show(page).click();
