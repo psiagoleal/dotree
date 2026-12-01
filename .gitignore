@@ -10,3 +10,6 @@ skills/privado/
 app/web/build/
 app/web/test-results/
 app/web/playwright-report/
+
+# MT-55: biblioteca sky130 baixada pelo estudo (12 MB), fora do repositorio
+/docs/estudos/contadores-por-tecnologia/sky130_hd_tt.lib

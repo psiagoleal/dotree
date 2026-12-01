@@ -53,3 +53,49 @@ export function isDefaultCosts(c: Costs): boolean {
 		COUNTER_KEYS.every((k) => c[k] === undefined)
 	);
 }
+
+/** MT-55: costs measured by open synthesis, in A_FA and T_FA, each cell synthesized alone and
+ *  divided by the FA of the same flow (docs/estudos/contadores-por-tecnologia). ASIC: sky130
+ *  hd, typical corner, Yosys and ABC mapping by delay with sizing; each counter is its
+ *  fastest proven structure (the 7:3 without FA). FPGA: LUTs and LUT levels of Yosys
+ *  (Xilinx LUT6 and iCE40 LUT4, no carry chain); each counter is its smallest mapping. */
+export const MEASURED_KEYS = ['asicSky130', 'fpgaLut6', 'fpgaLut4'] as const;
+export type MeasuredKey = (typeof MEASURED_KEYS)[number];
+export const MEASURED_COSTS: Record<MeasuredKey, Required<Costs>> = {
+	asicSky130: {
+		faArea: 100,
+		faDelay: 100,
+		haArea: 87,
+		haDelay: 52,
+		c73Area: 620,
+		c73Delay: 169,
+		c154Area: 2080,
+		c154Delay: 306,
+		c315Area: 4686,
+		c315Delay: 478
+	},
+	fpgaLut6: {
+		faArea: 100,
+		faDelay: 100,
+		haArea: 100,
+		haDelay: 100,
+		c73Area: 250,
+		c73Delay: 200,
+		c154Area: 800,
+		c154Delay: 400,
+		c315Area: 1950,
+		c315Delay: 600
+	},
+	fpgaLut4: {
+		faArea: 100,
+		faDelay: 100,
+		haArea: 100,
+		haDelay: 100,
+		c73Area: 400,
+		c73Delay: 300,
+		c154Area: 1350,
+		c154Delay: 500,
+		c315Area: 2950,
+		c315Delay: 700
+	}
+};

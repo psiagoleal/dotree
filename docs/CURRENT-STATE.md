@@ -8,8 +8,8 @@
 ## Último turno
 
 - **Branch:** `main`
-- **Data:** 2026-11-30
-- **Commit:** `2a428b7` (MT-50, #69); última *tag* `v0.3.0`.
+- **Data:** 2026-12-01
+- **Commit:** `e8b7d16` (MT-52, #70); última *tag* `v0.3.0`.
 
 ## Metas cumpridas / Em andamento / Próximo passo
 
@@ -267,12 +267,21 @@
 - [x] MT-50 mesclado (#69). O limite de 100 ms da maior tarefa no e2e do 32 × 32 saiu:
       no CI ela já variava de 76 a 128 ms na `main` antes do MT-50; o refazer só quando
       escolhido segue provado no teste da ponte.
-- [x] MT-52 preparado: contador 31:5 (26 $A_{FA}$ e 9 $T_{FA}$) no núcleo, na
+- [x] MT-52 mesclado (#70): contador 31:5 (26 $A_{FA}$ e 9 $T_{FA}$) no núcleo, na
       verificação (5 bits por célula), no VHDL (`counter_31_5`, 20 casos do GHDL com o
       veredito esperado), na ponte, na interface e no otimizador (cinco tipos; preferência
       "até o 31:5"). 372 testes Rust, 225 de unidade/componente, 68 e2e; 16 mutações
       pegas (três depois de testes novos).
 - [ ] Falta (autor): conferir o `counter_31_5` no ModelSim, como no MT-47.
+- [x] MT-55 preparado (pedido do orientador em 2026-12-01: 7:3 e 15:4 sem FA, para ASIC e
+      FPGA). O estudo está em `docs/estudos/contadores-por-tecnologia`:
+      - imagem `hdlc/ghdl:yosys` e sky130 hd do OpenROAD-flow-scripts (a `.lib` fica fora do
+        git);
+      - 7:3 por código termômetro, provado por SAT, como o 15:4 e o 31:5 feitos dele, com
+        um controle que falha;
+      - no ASIC, 7:3 com 1,69 $T_{FA}$ e 6,2 $A_{FA}$; na LUT6, 2,5 e 2; na LUT4, sem ganho.
+      O painel de custos ganhou três botões de custos medidos (ADR 0006). O VHDL gerado
+      não mudou.
 - [ ] Depois: MT-51 (comparação) → MT-48 (vídeos) → MT-53 enxuto; MT-54 e MT-41 depois
       da entrega. O tempo é reavaliado entre uma etapa e outra.
 - Mensagens de commit antigas (a do MT-31a, `90df97e`, e outras) citam material não
@@ -321,6 +330,7 @@
 
 | Data | Commit | Resumo | MT |
 |------|--------|--------|----|
+| 2026-12-01 | `e8b7d16` | contador 31:5 mesclado (#70); contadores por tecnologia | MT-52, MT-55 |
 | 2026-11-30 | `2a428b7` | compressão preferida mesclada (#69); contador 31:5 | MT-50, MT-52 |
 | 2026-11-28 | `3455ec1` | v0.3.0 (#66); compressão preferida e maior compressor primeiro | MT-47, MT-50 |
 | 2026-11-19 | `77be642` | otimizador (#65); preparação da v0.3.0 | MT-46, MT-47 |

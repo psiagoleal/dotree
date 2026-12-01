@@ -8,13 +8,16 @@
 	import {
 		COST_KEYS,
 		COUNTER_KEYS,
+		MEASURED_COSTS,
+		MEASURED_KEYS,
 		costText,
 		counterCost,
 		isDefaultCosts,
 		networkCost,
 		parseCost,
 		type CostKey,
-		type CounterKey
+		type CounterKey,
+		type MeasuredKey
 	} from '#lib/costs.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -127,6 +130,18 @@
 	function restore() {
 		if (onchange({ ...DEFAULT_COSTS })) fields = fill(DEFAULT_COSTS);
 	}
+
+	// MT-55: like restore, a measured set applies at once; the new snapshot refills the
+	// fields, even with the set already in force.
+	const MEASURED_LABEL: Record<MeasuredKey, () => string> = {
+		asicSky130: m.costs_measured_asicSky130,
+		fpgaLut6: m.costs_measured_fpgaLut6,
+		fpgaLut4: m.costs_measured_fpgaLut4
+	};
+	function useMeasured(k: MeasuredKey) {
+		refusal = null;
+		onchange({ ...MEASURED_COSTS[k] });
+	}
 </script>
 
 <details class="costs" data-testid="costs">
@@ -171,6 +186,18 @@
 					disabled={readOnly || isDefaultCosts(costs)}>{m.costs_restore()}</button
 				>
 			</div>
+		</div>
+		<div class="measured" role="group" aria-labelledby={`${id}-measured`}>
+			<span id={`${id}-measured`}>{m.costs_measured()}</span>
+			{#each MEASURED_KEYS as k (k)}
+				<button
+					type="button"
+					class="secondary"
+					data-testid={`costs-measured-${k}`}
+					onclick={() => useMeasured(k)}
+					disabled={readOnly}>{MEASURED_LABEL[k]()}</button
+				>
+			{/each}
 		</div>
 		{#if refusal}<p class="refusal" role="alert">{refusal}</p>{/if}
 		<p class="note" id={`${id}-note`}>{m.costs_note()}</p>
@@ -249,6 +276,13 @@
 	}
 	input[aria-invalid='true'] {
 		border-color: var(--color-danger);
+	}
+	.measured {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+		font-size: 0.9rem;
 	}
 	.buttons {
 		display: flex;

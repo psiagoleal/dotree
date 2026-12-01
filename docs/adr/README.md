@@ -12,3 +12,4 @@ Registros de decisões estruturais (ver skill `adr-writer`). Use
 | [0003](0003-governanca-do-repositorio.md) | Governança do repositório público: tudo por PR, CI verde, só o dono mescla | Accepted |
 | [0004](0004-spec-viva-e-referencias-publicas.md) | Uma spec só, viva, e só referências públicas | Accepted |
 | [0005](0005-modelo-de-celula-composta.md) | Modelo de célula composta: contadores de uma coluna primeiro | Accepted |
+| [0006](0006-custos-medidos-por-sintese-aberta.md) | Custos de tecnologia medidos por síntese aberta, não informados | Accepted |

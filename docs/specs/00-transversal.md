@@ -123,7 +123,9 @@ soluções de exemplo são todos com o padrão.
   recusá-lo nomeando o campo, sem mudar nada. A AND continua fora da área. Os contadores
   aceitam área e atraso próprios na mesma faixa (`c73Area`, `c73Delay`, `c154Area`,
   `c154Delay`, opcionais); em branco, o contador custa a sua rede de FA, que o campo mostra
-  como dica.
+  como dica. Três botões aplicam de uma vez os **custos medidos por síntese** (MT-55, ADR
+  0006): ASIC sky130 rápido, FPGA com LUT6 e FPGA com LUT4, com os números de
+  `docs/estudos/contadores-por-tecnologia`.
   *Prova:* teste do núcleo com um caso calculado à mão em que o caminho crítico muda de
   ramo (`A+B+C+2(D+E)`, larguras 1: com o padrão, 2 $T_{FA}$ pelas células 1, 3 e 4; com
   FA de atraso 0,4, 1,5 $T_{FA}$ pelas células 2, 3 e 4; com FA 1,2 e HA 0,7 de área,
@@ -131,7 +133,10 @@ soluções de exemplo são todos com o padrão.
   depois, em todo passo do desfazer; teste da busca ótima com custos (ver AJU-12); testes
   do arquivo (sem custos abre com o padrão; com custos, ida e volta); testes de componente
   e de ponta a ponta de mudar, recarregar, passar para outra matriz e restaurar; testes
-  de componente do custo próprio do contador (aplicar, resumo, restaurar, recusa).
+  de componente do custo próprio do contador (aplicar, resumo, restaurar, recusa); testes
+  de unidade dos três conjuntos medidos (valores do estudo, na faixa) e de componente dos
+  botões (aplicam, mostram no resumo, descartam o que foi digitado, voltam ao padrão,
+  desligados abaixo de 768 px); as provas formais e o controle do estudo (`medir.sh`).
 
 ## Requisitos não-funcionais
 

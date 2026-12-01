@@ -4,7 +4,9 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import Compression from './Compression.svelte';
+import CostSettings from './CostSettings.svelte';
 import { DEFAULT_COSTS, loadCore, type Core } from '#lib/core.ts';
+import { MEASURED_COSTS } from '#lib/costs.ts';
 import { EXAMPLES } from '#lib/expression.ts';
 import { formOn, r2Levels } from '#lib/testing/r2.ts';
 
@@ -105,5 +107,40 @@ describe('CostSettings (GER-12)', () => {
 		await expect.element(field('Área do FA')).toHaveAttribute('aria-invalid', 'true');
 		expect(session.costs()).toEqual(DEFAULT_COSTS);
 		expect(session.helpLog().hints).toBe(0);
+	});
+	it('MT-55: a button applies the costs measured for FPGA LUT6, and restore brings the default back', async () => {
+		const session = core.openSession(r1.expression, r1.widths);
+		render(Compression, { session, view: 'dots', ...R1_WIDTH });
+		await openCosts();
+		await expect.element(page.getByText('Custos medidos por síntese:')).toBeVisible();
+		await page.getByRole('button', { name: 'FPGA com LUT6' }).click();
+		expect(session.costs()).toEqual(MEASURED_COSTS.fpgaLut6);
+		await expect
+			.element(page.getByTestId('costs-summary'))
+			.toHaveTextContent(
+				'FA: área 1, atraso 1 · HA: área 1, atraso 1 · 7:3: área 2,5, atraso 2 · 15:4: área 8, atraso 4 · 31:5: área 19,5, atraso 6'
+			);
+		await expect.element(field('Área do 7:3')).toHaveValue('2,5');
+		await expect.element(page.getByText('alterados')).toBeVisible();
+
+		await page.getByRole('button', { name: 'ASIC sky130, rápido' }).click();
+		expect(session.costs()).toEqual(MEASURED_COSTS.asicSky130);
+		await expect.element(field('Atraso do 15:4')).toHaveValue('3,06');
+		// The set in force, clicked again, also throws away what was typed and not applied.
+		await setField('Área do 7:3', '9');
+		await page.getByRole('button', { name: 'ASIC sky130, rápido' }).click();
+		await expect.element(field('Área do 7:3')).toHaveValue('6,2');
+		await page.getByRole('button', { name: 'FPGA com LUT4' }).click();
+		expect(session.costs()).toEqual(MEASURED_COSTS.fpgaLut4);
+
+		await page.getByRole('button', { name: 'Restaurar o padrão' }).click();
+		expect(session.costs()).toEqual(DEFAULT_COSTS);
+		await expect.element(field('Área do 7:3')).toHaveValue('');
+	});
+
+	it('MT-55: the measured buttons are off below 768 px, like the fields', async () => {
+		render(CostSettings, { costs: DEFAULT_COSTS, onchange: () => true, readOnly: true });
+		await openCosts();
+		await expect.element(page.getByRole('button', { name: 'FPGA com LUT6' })).toBeDisabled();
 	});
 });
