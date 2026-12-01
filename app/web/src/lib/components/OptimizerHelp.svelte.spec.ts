@@ -218,6 +218,29 @@ describe('Optimizer (AJU-14, MT-46)', () => {
 		expect(session.helpLog().optimizerApplied).toBe(1);
 	});
 
+	it('with step 2, choosing another preference redraws its levels (AJU-15)', async () => {
+		const { d } = await opened();
+		d.settle[0](true, searchOptimizer(d.requests[0]));
+		await ask().click();
+		await show().click();
+		const choose = () => page.getByRole('combobox', { name: 'Compressão preferida' });
+		await choose().selectOptions('upTo73');
+		await askPath().click();
+		await show().click();
+		// Up to the 7:3: 3 levels and the CPA, with a 7:3; FA and HA: 4 levels and the CPA.
+		const path = () => page.getByTestId('optimizer-preferred-path');
+		const levels = () =>
+			path().element().querySelectorAll('[data-testid^="optimizer-preferred-level-"]').length;
+		await expect.element(path()).toHaveTextContent(/7:3/);
+		expect(levels()).toBe(4);
+		await choose().selectOptions('faHa');
+		await expect
+			.element(page.getByTestId('optimizer-preferred-mark'))
+			.toHaveTextContent(/^Não dominado:/);
+		await expect.element(path()).not.toHaveTextContent(/7:3/);
+		expect(levels()).toBe(5);
+	});
+
 	it('a reopened exercise shows what was revealed, uncounted', async () => {
 		const first = core.openSession(...R1);
 		first.searchOptimizer();
