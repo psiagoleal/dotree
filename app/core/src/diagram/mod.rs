@@ -225,13 +225,13 @@ pub struct TableHeaders<'a> {
     pub sum: &'a str,
     pub carry: &'a str,
     /// Used only when the table has a counter: one column with every input, and one with
-    /// the bits 2 and 3.
+    /// the bits 2 and up.
     pub inputs: &'a str,
     pub upper: &'a str,
 }
 
 /// The wiring table as Markdown (DIA-06), in the format of spec 05. A table with a counter
-/// lists all the inputs of each row in one column, and the bits 2 and 3 in another.
+/// lists all the inputs of each row in one column, and the bits 2 and up in another.
 pub fn wiring_table_markdown(rows: &[WiringRow], headers: TableHeaders) -> String {
     let code = |s: &str| format!("`{s}`");
     let driving = |name: &str, result: Option<u32>| match result {

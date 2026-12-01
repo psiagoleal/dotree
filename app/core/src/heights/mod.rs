@@ -25,9 +25,10 @@ pub struct HeightRow {
     pub heights: Vec<u32>,
     pub fa: usize,
     pub ha: usize,
-    /// Counters 7:3 and 15:4 (ADR 0005).
+    /// Counters 7:3, 15:4 and 31:5 (ADR 0005).
     pub c73: usize,
     pub c154: usize,
+    pub c315: usize,
 }
 
 #[derive(Default)]
@@ -36,6 +37,7 @@ struct Counts {
     ha: usize,
     c73: usize,
     c154: usize,
+    c315: usize,
 }
 
 fn count(kinds: impl Iterator<Item = CellKind>) -> Counts {
@@ -46,6 +48,7 @@ fn count(kinds: impl Iterator<Item = CellKind>) -> Counts {
             CellKind::Ha => n.ha += 1,
             CellKind::C73 => n.c73 += 1,
             CellKind::C154 => n.c154 += 1,
+            CellKind::C315 => n.c315 += 1,
         }
     }
     n
@@ -68,6 +71,7 @@ pub fn height_table(r: &Reduction) -> Vec<HeightRow> {
                 ha: n.ha,
                 c73: n.c73,
                 c154: n.c154,
+                c315: n.c315,
             }
         })
         .collect();
@@ -84,6 +88,7 @@ pub fn height_table(r: &Reduction) -> Vec<HeightRow> {
         ha: n.ha,
         c73: n.c73,
         c154: n.c154,
+        c315: n.c315,
     });
     rows
 }
@@ -110,15 +115,21 @@ pub struct HeightHeaders<'a> {
 pub fn height_table_markdown(rows: &[HeightRow], headers: HeightHeaders) -> String {
     let width = rows.first().map_or(0, |r| r.heights.len());
     let columns: Vec<String> = (0..width).rev().map(|j| format!("$2^{j}$")).collect();
-    // The counter columns appear only when some level has a counter (ADR 0005).
-    let counters = rows.iter().any(|r| r.c73 + r.c154 > 0);
-    let extra = if counters { " 7:3 | 15:4 |" } else { "" };
+    // The 7:3 and 15:4 columns appear only when some level has a counter, and the 31:5
+    // one only when some level has a 31:5 (ADR 0005).
+    let c315 = rows.iter().any(|r| r.c315 > 0);
+    let counters = c315 || rows.iter().any(|r| r.c73 + r.c154 > 0);
+    let extra = match (counters, c315) {
+        (true, true) => " 7:3 | 15:4 | 31:5 |",
+        (true, false) => " 7:3 | 15:4 |",
+        _ => "",
+    };
     let mut out = format!(
         "| {} | {} | FA | HA |{extra}\n",
         headers.level,
         columns.join(" | ")
     );
-    out.push_str(&"|---".repeat(width + 3 + if counters { 2 } else { 0 }));
+    out.push_str(&"|---".repeat(width + 3 + if counters { 2 } else { 0 } + usize::from(c315)));
     out.push_str("|\n");
     for r in rows {
         let label = match r.kind {
@@ -131,6 +142,9 @@ pub fn height_table_markdown(rows: &[HeightRow], headers: HeightHeaders) -> Stri
         let mut counts = vec![r.fa, r.ha];
         if counters {
             counts.extend([r.c73, r.c154]);
+        }
+        if c315 {
+            counts.push(r.c315);
         }
         let counts: Vec<String> = counts
             .into_iter()

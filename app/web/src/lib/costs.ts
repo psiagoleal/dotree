@@ -9,12 +9,22 @@ import { formatHundredths } from '#lib/levels.ts';
 export const COST_KEYS = ['faArea', 'faDelay', 'haArea', 'haDelay'] as const;
 export type CostKey = (typeof COST_KEYS)[number];
 /** The counters' fields (ADR 0005): blank means the cost of the counter's FA network. */
-export const COUNTER_KEYS = ['c73Area', 'c73Delay', 'c154Area', 'c154Delay'] as const;
+export const COUNTER_KEYS = [
+	'c73Area',
+	'c73Delay',
+	'c154Area',
+	'c154Delay',
+	'c315Area',
+	'c315Delay'
+] as const;
 export type CounterKey = (typeof COUNTER_KEYS)[number];
 
-/** What a counter costs without a cost of its own: 4 FA, 3 deep; 11 FA, 5 deep. */
+/** What a counter costs without a cost of its own: 4 FA, 3 deep; 11 FA, 5 deep; 26 FA, 9
+ *  deep. */
 export function networkCost(c: Costs, k: CounterKey): number {
-	const times = { c73Area: 4, c73Delay: 3, c154Area: 11, c154Delay: 5 }[k];
+	const times = { c73Area: 4, c73Delay: 3, c154Area: 11, c154Delay: 5, c315Area: 26, c315Delay: 9 }[
+		k
+	];
 	return times * (k.endsWith('Area') ? c.faArea : c.faDelay);
 }
 

@@ -687,6 +687,14 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
 - **Objetivo:** contador 31:5 no núcleo, no VHDL (GHDL e ModelSim), na interface e no
   otimizador; padrão de 26 $A_{FA}$ e 9 $T_{FA}$ na ADR 0005, trocável.
 - **Depende de:** MT-50
+- **Feito (2026-11-30):** tipo `C315` (31 entradas, 5 saídas) com a rede de dois 15:4 e
+  quatro FA, `counter_31_5` no VHDL, código `c315` no arquivo, custo próprio no painel,
+  coluna 31:5 nas tabelas só quando usada, e a preferência "até o 31:5" no otimizador,
+  cujo modelo passou de quatro para cinco tipos. A verificação guardava só 4 bits por
+  célula e passou a guardar 5. Como só há 26 letras, os 31 pontos de teste vêm de oito
+  variáveis de 1 bit e 23 produtos de pares: 256 vetores que chegam à contagem 31. No
+  GHDL, o 31:5 acerta os 256 e a versão com o último FA trocado erra 149. ModelSim fica
+  para o autor conferir.
 
 ### MT-53: Interface em etapas
 - **Objetivo:** versão enxuta: uma barra de etapas (Expressão → Matriz → Redução →

@@ -66,7 +66,7 @@ describe('Compression (CMP-01, CMP-02, CMP-05, CMP-13 to CMP-15, GER-02)', () =>
 		await expect
 			.element(page.getByRole('alert'))
 			.toHaveTextContent(
-				'Um FA usa 3 pontos; um HA, 2; um contador 7:3, 7; e um contador 15:4, 15. A seleção tem 1.'
+				'Um FA usa 3 pontos; um HA, 2; um contador 7:3, 7; um contador 15:4, 15; e um contador 31:5, 31. A seleção tem 1.'
 			);
 		await expect.element(point('a0_b0', 0)).toHaveAttribute('aria-pressed', 'true');
 		expect(

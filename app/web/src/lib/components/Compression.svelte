@@ -265,6 +265,7 @@
 			<!-- Counters only once used (CMP-20), so the usual exercise reads as before. -->
 			{#if snap.metrics.c73 > 0}<span>7:3 <b>{snap.metrics.c73}</b></span>{/if}
 			{#if snap.metrics.c154 > 0}<span>15:4 <b>{snap.metrics.c154}</b></span>{/if}
+			{#if snap.metrics.c315 > 0}<span>31:5 <b>{snap.metrics.c315}</b></span>{/if}
 			<span>AND <b>{snap.metrics.andGates}</b></span>
 			<span>{m.metric_area()} <b>{hundredths(snap.metrics.area)}</b> A<sub>FA</sub></span>
 			<span>{m.metric_delay()} <b>{hundredths(snap.metrics.delay)}</b> T<sub>FA</sub></span>

@@ -112,6 +112,7 @@ mod kind_code {
             CellKind::Ha => "ha",
             CellKind::C73 => "c73",
             CellKind::C154 => "c154",
+            CellKind::C315 => "c315",
         })
     }
 
@@ -121,6 +122,7 @@ mod kind_code {
             "ha" => Ok(CellKind::Ha),
             "c73" => Ok(CellKind::C73),
             "c154" => Ok(CellKind::C154),
+            "c315" => Ok(CellKind::C315),
             k => Err(D::Error::custom(format!("unknown cell kind {k:?}"))),
         }
     }

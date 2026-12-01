@@ -97,13 +97,13 @@ fn height_rows_go_from_level_0_to_the_result() {
     assert_eq!(
         rows[0],
         json!({"level": 0, "kind": "level", "heights": [5, 7, 5, 2, 1, 0, 0], "fa": 2, "ha": 1,
-               "c73": 0, "c154": 0})
+               "c73": 0, "c154": 0, "c315": 0})
     );
     assert_eq!(rows[3]["kind"], "cpa");
     assert_eq!(
         rows[4],
         json!({"level": 4, "kind": "result", "heights": [1, 1, 1, 1, 1, 1, 1], "fa": 0, "ha": 0,
-               "c73": 0, "c154": 0})
+               "c73": 0, "c154": 0, "c315": 0})
     );
     assert_eq!(parse(r1().height_table())[0]["kind"], "current");
 }

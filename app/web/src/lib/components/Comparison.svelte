@@ -130,8 +130,10 @@
 	const number = $derived(
 		new Intl.NumberFormat(getLocale() === 'pt-br' ? 'pt-BR' : 'en', { maximumFractionDigits: 2 })
 	);
-	// The counter rows appear only when a column used counters (CMP-20).
-	const counters = $derived(columns.some((c) => c.f.c73 + c.f.c154 > 0));
+	// The 7:3 and 15:4 rows appear only when a column used counters, and the 31:5 row only
+	// when a column used a 31:5 (CMP-20).
+	const c315 = $derived(columns.some((c) => c.f.c315 > 0));
+	const counters = $derived(c315 || columns.some((c) => c.f.c73 + c.f.c154 > 0));
 	const ROWS = $derived<[() => string, (f: Figures) => number | null][]>([
 		[m.comparison_area, (f) => f.area],
 		[m.comparison_delay, (f) => f.delay],
@@ -142,6 +144,9 @@
 					[() => '7:3', (f) => f.c73],
 					[() => '15:4', (f) => f.c154]
 				] as [() => string, (f: Figures) => number | null][])
+			: []),
+		...(c315
+			? ([[() => '31:5', (f) => f.c315]] as [() => string, (f: Figures) => number | null][])
 			: []),
 		[() => 'AND', (f) => f.andGates],
 		[m.comparison_levels, (f) => f.levels],

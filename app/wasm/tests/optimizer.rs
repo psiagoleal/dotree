@@ -55,7 +55,7 @@ fn aju14_the_session_waits_for_the_worker_and_takes_its_options() {
         (&shown["mode"], &shown["upTo"], &shown["count"]),
         (&json!("exactUpTo"), &json!(1550), &json!(2))
     );
-    assert_eq!(shown["preferred"].as_array().unwrap().len(), 3);
+    assert_eq!(shown["preferred"].as_array().unwrap().len(), 4);
     assert_eq!(log(&s), (1, 0, 0));
     assert_eq!(s.shown_optimizer().map(|v| parse(&v)), Some(shown));
     assert_eq!(log(&s), (1, 0, 0), "shown again uncounted");
@@ -188,7 +188,10 @@ fn aju15_each_preference_comes_after_the_front_marked_when_dominated() {
     assert_eq!(s.optimizer_preferred("faHa"), None, "nothing before step 1");
     let shown = parse(&s.optimizer(false).unwrap());
     assert_eq!(shown["count"], 2);
-    assert_eq!(shown["preferred"], json!(["faHa", "upTo73", "upTo154"]));
+    assert_eq!(
+        shown["preferred"],
+        json!(["faHa", "upTo73", "upTo154", "upTo315"])
+    );
     // Replayed only when asked for: options 2, 3 and 4 after the front.
     assert!(s.optimizer_option(3).is_none(), "not replayed yet");
     let pick = |s: &mut Session, name: &str| parse(&s.optimizer_preferred(name).unwrap());
@@ -252,7 +255,7 @@ fn aju15_a_preferred_circuit_with_a_compressor_its_preference_forbids_is_refused
     let shown = parse(&s.shown_optimizer().unwrap());
     assert_eq!(
         shown["preferred"],
-        json!(["faHa"]),
+        json!(["faHa", "upTo315"]),
         "the refused ones are gone"
     );
     // The good answer: up to the 15:4 is dominated under the default costs.

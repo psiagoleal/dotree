@@ -53,7 +53,7 @@ pub struct NetCell {
 }
 
 impl NetCell {
-    /// Output wires, bit 0 first: sum, carry and a counter's bits 2 and 3, without the
+    /// Output wires, bit 0 first: sum, carry and a counter's bits 2 and up, without the
     /// dropped ones.
     pub fn outputs(&self) -> Vec<Wire> {
         let mut out = vec![Wire::Sum(self.number)];

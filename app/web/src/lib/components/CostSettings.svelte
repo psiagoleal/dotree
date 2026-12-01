@@ -43,7 +43,9 @@
 		c73Area: m.costs_c73_area,
 		c73Delay: m.costs_c73_delay,
 		c154Area: m.costs_c154_area,
-		c154Delay: m.costs_c154_delay
+		c154Delay: m.costs_c154_delay,
+		c315Area: m.costs_c315_area,
+		c315Delay: m.costs_c315_delay
 	};
 	const isCounterKey = (k: Key): k is CounterKey => (COUNTER_KEYS as readonly string[]).includes(k);
 
@@ -67,7 +69,9 @@
 			c73Area: own('c73Area'),
 			c73Delay: own('c73Delay'),
 			c154Area: own('c154Area'),
-			c154Delay: own('c154Delay')
+			c154Delay: own('c154Delay'),
+			c315Area: own('c315Area'),
+			c315Delay: own('c315Delay')
 		};
 	}
 
@@ -93,7 +97,8 @@
 			...(
 				[
 					['7:3', 'c73Area', 'c73Delay'],
-					['15:4', 'c154Area', 'c154Delay']
+					['15:4', 'c154Area', 'c154Delay'],
+					['31:5', 'c315Area', 'c315Delay']
 				] as const
 			)
 				.filter(([, a, d]) => costs[a] !== undefined || costs[d] !== undefined)
@@ -150,6 +155,10 @@
 				{/each}
 				<span class="kind" aria-hidden="true">15:4</span>
 				{#each ['c154Area', 'c154Delay'] as const as k (k)}
+					{@render field(k)}
+				{/each}
+				<span class="kind" aria-hidden="true">31:5</span>
+				{#each ['c315Area', 'c315Delay'] as const as k (k)}
 					{@render field(k)}
 				{/each}
 			</div>

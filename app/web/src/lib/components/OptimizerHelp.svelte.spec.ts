@@ -161,6 +161,22 @@ describe('Optimizer (AJU-14, MT-46)', () => {
 			.toHaveTextContent(/^Dominado:/);
 		const head = page.getByTestId('comparison-table').getByRole('columnheader');
 		await expect.element(head.nth(4)).toHaveTextContent('Preferência: até o 7:3');
+		// MT-52: up to the 31:5 too; R1 has no column of 31, so it is the 7:3's circuit.
+		const options = [...(choose().element() as HTMLSelectElement).options].map((o) => o.text);
+		expect(options).toEqual([
+			'Automática: só as opções não dominadas',
+			'Maior compressor primeiro: FA e HA',
+			'Maior compressor primeiro: até o 7:3',
+			'Maior compressor primeiro: até o 15:4',
+			'Maior compressor primeiro: até o 31:5'
+		]);
+		await choose().selectOptions('upTo315');
+		await expect
+			.element(page.getByTestId('optimizer-preferred'))
+			.toHaveTextContent(
+				/^Preferência \(maior compressor primeiro, até o 31:5\): 3 níveis e o CPA; 9 FA, 4 HA, 1 7:3;/
+			);
+		await expect.element(head.nth(4)).toHaveTextContent('Preferência: até o 31:5');
 		await choose().selectOptions('faHa');
 		await expect
 			.element(page.getByTestId('optimizer-preferred-mark'))

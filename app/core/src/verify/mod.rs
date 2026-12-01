@@ -230,8 +230,8 @@ impl Verifier {
 
         let n = &self.netlist;
         // Output bits of each cell, bit 0 (sum) first.
-        let mut outs = vec![[0u64; 4]; n.cells.len() + 1];
-        let value = |w: Wire, outs: &[[u64; 4]]| match w {
+        let mut outs = vec![[0u64; 5]; n.cells.len() + 1];
+        let value = |w: Wire, outs: &[[u64; 5]]| match w {
             Wire::Input(i) => inputs[i],
             Wire::Sum(c) => outs[c][0],
             Wire::Carry(c) => outs[c][1],
@@ -245,10 +245,11 @@ impl Verifier {
                     (x[0] & x[1]) | (x[0] & x[2]) | (x[1] & x[2]),
                     0,
                     0,
+                    0,
                 ],
-                CellKind::Ha => [x[0] ^ x[1], x[0] & x[1], 0, 0],
+                CellKind::Ha => [x[0] ^ x[1], x[0] & x[1], 0, 0, 0],
                 // A counter is the number of its inputs at 1, not its internal network.
-                CellKind::C73 | CellKind::C154 => count_ones(&x),
+                CellKind::C73 | CellKind::C154 | CellKind::C315 => count_ones(&x),
             };
         }
         let result: Vec<u64> = n
@@ -276,9 +277,9 @@ impl Verifier {
     }
 }
 
-/// Bit-sliced count of the inputs at 1, lane by lane: up to 15 inputs in 4 bits.
-fn count_ones(x: &[u64]) -> [u64; 4] {
-    let mut acc = [0u64; 4];
+/// Bit-sliced count of the inputs at 1, bit 0 first; 5 bits hold up to 31 (a 31:5).
+fn count_ones(x: &[u64]) -> [u64; 5] {
+    let mut acc = [0u64; 5];
     for &v in x {
         let mut carry = v;
         for bit in &mut acc {

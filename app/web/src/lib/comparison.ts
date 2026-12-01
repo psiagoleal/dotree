@@ -11,9 +11,10 @@ export interface Figures {
 	delay: number;
 	fa: number;
 	ha: number;
-	/** Counters 7:3 and 15:4 (CMP-20); only the student's circuit can have them. */
+	/** Counters 7:3, 15:4 and 31:5 (CMP-20). */
 	c73: number;
 	c154: number;
+	c315: number;
 	andGates: number;
 	/** Concluded levels before the CPA. */
 	levels: number;
@@ -38,6 +39,7 @@ export function figures(s: Snapshot): Figures {
 		ha: s.metrics.ha,
 		c73: s.metrics.c73,
 		c154: s.metrics.c154,
+		c315: s.metrics.c315,
 		andGates: s.metrics.andGates,
 		levels: s.levels.filter((l) => !l.cpa).length,
 		cpaWidth: cpa ? cpa.cells.length : null,

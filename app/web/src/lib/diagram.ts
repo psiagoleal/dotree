@@ -48,7 +48,7 @@ const GATE_H = 26;
 const OUT = 56; // result row
 const PORT = 34; // room for one input label on a counter
 
-/** FA and HA keep 96 px; a counter is as wide as its inputs need (7:3, 15:4). */
+/** FA and HA keep 96 px; a counter is as wide as its inputs need (7:3, 15:4, 31:5). */
 const blockWidth = (k: CellKind) => (isCounter(k) ? KIND_INPUTS[k] * PORT : BW);
 
 export function geometry(d: Diagram, o: DiagramOptions): Geometry {
@@ -132,7 +132,7 @@ const ports = (kind: CellKind) => {
 	return Array.from({ length: n }, (_, i) => (2 * i + 1) / (2 * n));
 };
 
-/** The bit an output wire carries: s<n> 0, k<n> 1, k<n>_2 and k<n>_3 2 and 3. */
+/** The bit an output wire carries: s<n> 0, k<n> 1, k<n>_i bit i (2 to 4). */
 const bitOf = (label: string) => {
 	const upper = /^k\d+_(\d)$/.exec(label);
 	return upper ? Number(upper[1]) : label.startsWith('k') ? 1 : 0;

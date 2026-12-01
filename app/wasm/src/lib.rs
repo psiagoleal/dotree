@@ -85,6 +85,7 @@ fn preference_name(p: Preference) -> &'static str {
         Preference::FaHa => "faHa",
         Preference::UpTo73 => "upTo73",
         Preference::UpTo154 => "upTo154",
+        Preference::UpTo315 => "upTo315",
     }
 }
 
@@ -422,6 +423,7 @@ fn kind_code(k: CellKind) -> &'static str {
         CellKind::Ha => "ha",
         CellKind::C73 => "c73",
         CellKind::C154 => "c154",
+        CellKind::C315 => "c315",
     }
 }
 
@@ -693,7 +695,8 @@ impl Session {
     // ------------------------------------------------------------ costs (GER-12, MT-45)
 
     /// Area and delay of the cells, in hundredths: `{faArea, faDelay, haArea, haDelay}` and,
-    /// when given, `c73Area`, `c73Delay`, `c154Area` and `c154Delay` (ADR 0005).
+    /// when given, `c73Area`, `c73Delay`, `c154Area`, `c154Delay`, `c315Area` and `c315Delay`
+    /// (ADR 0005).
     pub fn costs(&self) -> String {
         costs_json(self.reduction.costs()).to_string()
     }
@@ -794,7 +797,7 @@ impl Session {
                 "pending": r.pending().iter().map(pending).collect::<Vec<_>>(),
             },
             "heights": r.heights(),
-            "metrics": {"fa": m.fa, "ha": m.ha, "c73": m.c73, "c154": m.c154,
+            "metrics": {"fa": m.fa, "ha": m.ha, "c73": m.c73, "c154": m.c154, "c315": m.c315,
                         "andGates": m.and_gates,
                         "area": m.area, "delay": m.delay.0},
             "costs": costs_json(r.costs()),
@@ -1311,7 +1314,7 @@ impl Session {
                     RowKind::Result => "result",
                 };
                 json!({"level": r.level, "kind": kind, "heights": r.heights,
-                       "fa": r.fa, "ha": r.ha, "c73": r.c73, "c154": r.c154})
+                       "fa": r.fa, "ha": r.ha, "c73": r.c73, "c154": r.c154, "c315": r.c315})
             })
             .collect();
         Value::from(rows).to_string()
