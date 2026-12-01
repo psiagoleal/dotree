@@ -696,6 +696,21 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
   GHDL, o 31:5 acerta os 256 e a versão com o último FA trocado erra 149. ModelSim fica
   para o autor conferir.
 
+### MT-55: Contadores por tecnologia
+- **Objetivo:** pedido do orientador (2026-12-01): 7:3 e 15:4 otimizados para ASIC e FPGA,
+  sem FA por dentro. Números medidos e reproduzíveis, nunca informados (ADR 0006).
+- **Depende de:** MT-52
+- **Feito (2026-12-01):** estudo em `docs/estudos/contadores-por-tecnologia`.
+  - Variantes: as redes de FA do dotree, um 7:3 sem FA por código termômetro (e o 15:4 e
+    o 31:5 feitos dele) e a função pura.
+  - Prova formal de todas contra a contagem, com um controle que falha.
+  - Medidas: Yosys e ABC na sky130 hd, e LUTs em LUT6 e LUT4, divididas pelo FA do mesmo
+    fluxo.
+  - Resultado: no ASIC, o 7:3 rápido sai com 1,69 $T_{FA}$ e 6,2 $A_{FA}$; na LUT6,
+    2,5 $A_{FA}$ e 2 $T_{FA}$; na LUT4, sem ganho.
+  - O painel de custos ganhou três botões que aplicam esses conjuntos.
+  - O VHDL gerado não mudou.
+
 ### MT-53: Interface em etapas
 - **Objetivo:** versão enxuta: uma barra de etapas (Expressão → Matriz → Redução →
   Soluções e otimizador → Comparação → Verificação e VHDL) que navega pela página atual.

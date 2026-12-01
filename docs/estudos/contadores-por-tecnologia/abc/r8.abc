@@ -1,0 +1,1 @@
+strash; &get -n; &deepsyn -T 20; &put; dch -f; map; topo; stime -p

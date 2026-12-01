@@ -1,7 +1,7 @@
 // Caminho relativo: app/web/src/lib/costs.spec.ts
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_COSTS } from './core';
-import { costText, isDefaultCosts, parseCost } from './costs';
+import { COST_MAX, COST_MIN, DEFAULT_COSTS } from './core';
+import { MEASURED_COSTS, MEASURED_KEYS, costText, isDefaultCosts, parseCost } from './costs';
 
 describe('parseCost (GER-12)', () => {
 	it('reads decimals with a comma or a point, in hundredths', () => {
@@ -48,5 +48,59 @@ describe('isDefaultCosts', () => {
 	it('is true only for FA 1 / 1 and HA 0.5 / 0.5', () => {
 		expect(isDefaultCosts(DEFAULT_COSTS)).toBe(true);
 		expect(isDefaultCosts({ ...DEFAULT_COSTS, haDelay: 51 })).toBe(false);
+	});
+});
+
+describe('MEASURED_COSTS (GER-12, MT-55)', () => {
+	it('are the study tables, each cell over the FA of the same flow', () => {
+		// docs/estudos/contadores-por-tecnologia: ASIC by delay (r6), the fastest proven
+		// structure of each counter; FPGA by the smallest number of LUTs.
+		expect(MEASURED_COSTS.asicSky130).toEqual({
+			faArea: 100,
+			faDelay: 100,
+			haArea: 87,
+			haDelay: 52,
+			c73Area: 620,
+			c73Delay: 169,
+			c154Area: 2080,
+			c154Delay: 306,
+			c315Area: 4686,
+			c315Delay: 478
+		});
+		expect(MEASURED_COSTS.fpgaLut6).toEqual({
+			faArea: 100,
+			faDelay: 100,
+			haArea: 100,
+			haDelay: 100,
+			c73Area: 250,
+			c73Delay: 200,
+			c154Area: 800,
+			c154Delay: 400,
+			c315Area: 1950,
+			c315Delay: 600
+		});
+		expect(MEASURED_COSTS.fpgaLut4).toEqual({
+			faArea: 100,
+			faDelay: 100,
+			haArea: 100,
+			haDelay: 100,
+			c73Area: 400,
+			c73Delay: 300,
+			c154Area: 1350,
+			c154Delay: 500,
+			c315Area: 2950,
+			c315Delay: 700
+		});
+	});
+
+	it('are all inside the range of a cost, and none is the default', () => {
+		for (const c of Object.values(MEASURED_COSTS)) {
+			for (const v of Object.values(c)) {
+				expect(v).toBeGreaterThanOrEqual(COST_MIN);
+				expect(v).toBeLessThanOrEqual(COST_MAX);
+			}
+			expect(isDefaultCosts(c)).toBe(false);
+		}
+		expect(Object.keys(MEASURED_COSTS)).toEqual(MEASURED_KEYS);
 	});
 });

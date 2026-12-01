@@ -24,6 +24,16 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   (`counter_31_5`, conferido no GHDL) e no otimizador, que ganha a preferência "até o
   31:5" e só o usa sozinho quando ele custa menos que a rede (CMP-20, VHD-11, AJU-14,
   AJU-15, ADR 0005, MT-52).
+- **Custos medidos por síntese:** o painel de custos ganhou três botões, "ASIC sky130,
+  rápido", "FPGA com LUT6" e "FPGA com LUT4", que aplicam área e atraso medidos com Yosys
+  e ABC. Cada célula é sintetizada sozinha e dividida pelo FA do mesmo fluxo. O estudo em
+  `docs/estudos/contadores-por-tecnologia` traz:
+  - um 7:3 sem FA por dentro, por código termômetro, provado igual à contagem em todas as
+    entradas, como o 15:4 e o 31:5 feitos dele;
+  - as tabelas e o script que refaz tudo.
+
+  No ASIC, o 7:3 rápido sai com 1,69 $T_{FA}$ (6,2 $A_{FA}$); na LUT6, com 2,5 $A_{FA}$ e
+  2 $T_{FA}$. O VHDL gerado não mudou (GER-12, ADR 0006, MT-55).
 
 ### Corrigido
 - **O otimizador deixava de fora contadores baratos.** As regras da heurística só usavam
