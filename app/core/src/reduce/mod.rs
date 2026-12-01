@@ -57,6 +57,56 @@ pub struct Costs {
     pub c315_area: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub c315_delay: Option<u32>,
+    /// The measured set these costs are (MT-56, ADR 0006), so their origin is known and the
+    /// VHDL can be the measured circuit (VHD-12). Valid only while the values are the set's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<CostProfile>,
+}
+
+/// A set of costs measured by open synthesis (MT-55, MT-56, ADR 0006). The values come from
+/// `docs/estudos/contadores-por-tecnologia` (`tabela.py`), each cell synthesized alone and
+/// divided by the FA of the same flow. Each set fixes one architecture of the 7:3, of which
+/// the 15:4 and the 31:5 are made, as measured.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CostProfile {
+    /// sky130 hd, typical corner, ABC mapping by delay with sizing; the thermometer 7:3.
+    AsicSky130,
+    /// Xilinx LUT6, LUTs and LUT levels; the 7:3 described by its function.
+    FpgaLut6,
+    /// iCE40 LUT4, LUTs and LUT levels; the 7:3 described by its function.
+    FpgaLut4,
+}
+
+impl CostProfile {
+    pub const ALL: [CostProfile; 3] = [
+        CostProfile::AsicSky130,
+        CostProfile::FpgaLut6,
+        CostProfile::FpgaLut4,
+    ];
+
+    /// The measured costs, in hundredths, with this set as their profile.
+    pub fn costs(self) -> Costs {
+        // [ha, c73, c154, c315], area and delay.
+        let [ha, c73, c154, c315] = match self {
+            CostProfile::AsicSky130 => [(87, 52), (620, 169), (2080, 306), (4686, 478)],
+            CostProfile::FpgaLut6 => [(100, 100), (250, 200), (750, 400), (1850, 600)],
+            CostProfile::FpgaLut4 => [(100, 100), (400, 300), (1150, 500), (2700, 700)],
+        };
+        Costs {
+            fa_area: 100,
+            fa_delay: 100,
+            ha_area: ha.0,
+            ha_delay: ha.1,
+            c73_area: Some(c73.0),
+            c73_delay: Some(c73.1),
+            c154_area: Some(c154.0),
+            c154_delay: Some(c154.1),
+            c315_area: Some(c315.0),
+            c315_delay: Some(c315.1),
+            profile: Some(self),
+        }
+    }
 }
 
 impl Default for Costs {
@@ -72,6 +122,7 @@ impl Default for Costs {
             c154_delay: None,
             c315_area: None,
             c315_delay: None,
+            profile: None,
         }
     }
 }
@@ -100,6 +151,7 @@ impl Costs {
                 .flatten(),
             )
             .all(|v| (Costs::MIN..=Costs::MAX).contains(&v))
+            && self.profile.is_none_or(|p| *self == p.costs())
     }
 
     /// Area of a cell. A 7:3 is 4 FA, a 15:4 is 11 FA and a 31:5 is 26 FA unless given its

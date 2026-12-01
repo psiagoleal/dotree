@@ -124,3 +124,37 @@ test('a 31:5 counter: one cell counts 31 bits, verified, drawn and in the VHDL (
 		'C315_1 : counter_31_5 port map'
 	);
 });
+
+test('MT-56 (VHD-12): the ASIC set gives the thermometer 7:3, says where it came from and survives a reload', async ({
+	page
+}) => {
+	await seven(page);
+	await sevenByKeyboard(page);
+	await page.getByRole('button', { name: 'Concluir nível' }).click();
+	await expect(page.getByTestId('complete')).toBeVisible();
+	await expect(page.locator('pre[data-file="counter_7_3.vhd"]')).toContainText(
+		'architecture structural of counter_7_3 is'
+	);
+
+	await page.getByTestId('costs-summary').click();
+	await page.getByRole('button', { name: 'ASIC sky130, rápido' }).click();
+	await expect(page.getByTestId('costs-badge')).toHaveText('medidos: ASIC sky130, rápido');
+	await expect(page.getByTestId('metrics')).toContainText(/Atraso\s*1,69/);
+	await expect(page.getByTestId('vhdl-arch')).toContainText(
+		'O counter_7_3 sai por código termômetro, sem FA'
+	);
+	await expect(page.locator('pre[data-file="counter_7_3.vhd"]')).toContainText(
+		'architecture termometro of counter_7_3 is'
+	);
+	await expect(page.locator('pre[data-file="dotree_circuito.vhd"]')).toContainText(
+		'-- Custos: ASIC sky130, rapido, medidos por sintese (https://github.com/psiagoleal/dotree/blob/main/docs/estudos/contadores-por-tecnologia/README.md)'
+	);
+
+	// The set is in the saved exercise, with its VHDL.
+	await page.reload();
+	await page.getByRole('button', { name: 'Retomar' }).click();
+	await expect(page.getByTestId('costs-badge')).toHaveText('medidos: ASIC sky130, rápido');
+	await expect(page.locator('pre[data-file="counter_7_3.vhd"]')).toContainText(
+		'architecture termometro of counter_7_3 is'
+	);
+});

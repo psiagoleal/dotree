@@ -2,7 +2,7 @@
 // GER-12 (MT-45): the cost fields of the settings panel. The core keeps costs in whole
 // hundredths of A_FA and T_FA; the panel shows and reads them as decimals, with a comma or
 // a point, so "0,3" and "0.3" both mean 30.
-import { COST_MAX, COST_MIN, DEFAULT_COSTS, type Costs } from '#lib/core.ts';
+import { COST_MAX, COST_MIN, DEFAULT_COSTS, type CostProfile, type Costs } from '#lib/core.ts';
 import { formatHundredths } from '#lib/levels.ts';
 
 /** The four fields every exercise has, in the panel's order. */
@@ -54,14 +54,16 @@ export function isDefaultCosts(c: Costs): boolean {
 	);
 }
 
-/** MT-55: costs measured by open synthesis, in A_FA and T_FA, each cell synthesized alone and
- *  divided by the FA of the same flow (docs/estudos/contadores-por-tecnologia). ASIC: sky130
- *  hd, typical corner, Yosys and ABC mapping by delay with sizing; each counter is its
- *  fastest proven structure (the 7:3 without FA). FPGA: LUTs and LUT levels of Yosys
- *  (Xilinx LUT6 and iCE40 LUT4, no carry chain); each counter is its smallest mapping. */
-export const MEASURED_KEYS = ['asicSky130', 'fpgaLut6', 'fpgaLut4'] as const;
-export type MeasuredKey = (typeof MEASURED_KEYS)[number];
-export const MEASURED_COSTS: Record<MeasuredKey, Required<Costs>> = {
+/** MT-55, MT-56: the sets of costs measured by open synthesis, in hundredths, with their
+ *  name as the profile, as the core holds them (`CostProfile::costs`). Each cell was
+ *  synthesized alone and divided by the FA of the same flow; each set fixes the
+ *  architecture of the 7:3 in the VHDL (docs/estudos/contadores-por-tecnologia, ADR 0006). */
+export const MEASURED_KEYS = [
+	'asicSky130',
+	'fpgaLut6',
+	'fpgaLut4'
+] as const satisfies readonly CostProfile[];
+export const MEASURED_COSTS: Record<CostProfile, Required<Costs>> = {
 	asicSky130: {
 		faArea: 100,
 		faDelay: 100,
@@ -72,7 +74,8 @@ export const MEASURED_COSTS: Record<MeasuredKey, Required<Costs>> = {
 		c154Area: 2080,
 		c154Delay: 306,
 		c315Area: 4686,
-		c315Delay: 478
+		c315Delay: 478,
+		profile: 'asicSky130'
 	},
 	fpgaLut6: {
 		faArea: 100,
@@ -81,10 +84,11 @@ export const MEASURED_COSTS: Record<MeasuredKey, Required<Costs>> = {
 		haDelay: 100,
 		c73Area: 250,
 		c73Delay: 200,
-		c154Area: 800,
+		c154Area: 750,
 		c154Delay: 400,
-		c315Area: 1950,
-		c315Delay: 600
+		c315Area: 1850,
+		c315Delay: 600,
+		profile: 'fpgaLut6'
 	},
 	fpgaLut4: {
 		faArea: 100,
@@ -93,9 +97,28 @@ export const MEASURED_COSTS: Record<MeasuredKey, Required<Costs>> = {
 		haDelay: 100,
 		c73Area: 400,
 		c73Delay: 300,
-		c154Area: 1350,
+		c154Area: 1150,
 		c154Delay: 500,
-		c315Area: 2950,
-		c315Delay: 700
+		c315Area: 2700,
+		c315Delay: 700,
+		profile: 'fpgaLut4'
 	}
 };
+
+/** Where the costs in force came from: the convention of spec 00, a measured set, or
+ *  values of the user's own. */
+export type CostOrigin = 'default' | 'custom' | CostProfile;
+export function costOrigin(c: Costs): CostOrigin {
+	if (c.profile) return c.profile;
+	return isDefaultCosts(c) ? 'default' : 'custom';
+}
+
+/** The costs to apply from the fields: they keep the set in force only while every value
+ *  is still the set's (the core refuses a set with another value). */
+export function keepProfile(next: Costs, current: Costs): Costs {
+	const p = current.profile;
+	if (!p) return next;
+	const set = MEASURED_COSTS[p];
+	const same = [...COST_KEYS, ...COUNTER_KEYS].every((k) => next[k] === set[k]);
+	return same ? { ...next, profile: p } : next;
+}

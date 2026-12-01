@@ -2,9 +2,11 @@
 
 # Contadores 7:3, 15:4 e 31:5 por tecnologia: sem FA por dentro, medidos em ASIC e FPGA
 
-> MT-55, 2026-12-01. Pedido do orientador: otimizar o 7:3 e o 15:4 para ASIC e FPGA, evitando
+> MT-55 e MT-56, 2026-12-01. Pedido do orientador: otimizar o 7:3 e o 15:4 para ASIC e FPGA, evitando
 > o uso interno de FA (contadores 3:2). Os números abaixo saem de `medir.sh` e `tabela.py`,
-> nesta pasta, e vão para o painel de custos do dotree como **custos medidos** (GER-12).
+> nesta pasta, e vão para o painel de custos do dotree como **custos medidos** (GER-12). Com
+> um conjunto medido em vigor, o VHDL gerado usa a arquitetura de 7:3 que foi medida
+> (VHD-12); ver [Conjuntos do dotree](#conjuntos-do-dotree).
 
 ## Resultado
 
@@ -12,8 +14,8 @@
 |---|---|---|---|---|
 | Padrão do dotree (rede de FA) | 4 $A_{FA}$, 3 $T_{FA}$ | 11, 5 | 26, 9 | 0,5, 0,5 |
 | ASIC sky130, rápido | **6,20, 1,69** | 20,80, 3,06 | 46,86, 4,78 | 0,87, 0,52 |
-| FPGA com LUT6 (Xilinx) | **2,5, 2** | 8, 4 | 19,5, 6 | 1, 1 |
-| FPGA com LUT4 (iCE40) | 4, 3 | 13,5, 5 | 29,5, 7 | 1, 1 |
+| FPGA com LUT6 (Xilinx) | **2,5, 2** | 7,5, 4 | 18,5, 6 | 1, 1 |
+| FPGA com LUT4 (iCE40) | 4, 3 | 11,5, 5 | 27, 7 | 1, 1 |
 
 - **ASIC:** o 7:3 sem FA, por código termômetro, chega a **1,69 $T_{FA}$**. A rede de 4 FA
   custa 3 $T_{FA}$ no modelo, e a mesma rede achatada e sintetizada para atraso chega a 1,91.
@@ -23,8 +25,11 @@
   **5 LUT em 2 níveis**, enquanto a rede de 4 FA, com cada FA como bloco, ocupa 8 LUT em
   3 níveis. Cada saída do 7:3 depende de 7 bits; numa LUT6 isso cabe em duas camadas,
   qualquer que seja a estrutura escrita.
-- **FPGA com LUT4:** o 7:3 empata com a rede de FA (4 e 3), e o 15:4 e o 31:5 saem maiores
-  que a rede. Com LUT pequena, o contador não traz ganho.
+- **FPGA com LUT4:** o 7:3 empata com a rede de FA (4 e 3). O 15:4 e o 31:5 saem um pouco
+  maiores que a rede (11,5 contra 11; 27 contra 26), e o 31:5 é mais rápido (7 contra 9).
+  Com LUT pequena, o contador quase não traz ganho.
+- **No FPGA, o 7:3 descrito só pela função é a melhor base:** o 15:4 e o 31:5 feitos dele
+  (`func_15_4`, `func_31_5`) ocupam menos LUTs que os feitos da rede de FA.
 
 ## Pergunta e critério
 
@@ -49,6 +54,7 @@ tecnologia real, e quanto se ganha sem FA por dentro? O critério foi fixado ant
 | `vhdl/termo_7_3.vhd` | **7:3 sem FA.** Conta 4 e 3 entradas em código termômetro ($a_k$ = pelo menos $k$ em 1), junta os dois ($t_k = \bigvee_{i+j=k} a_i b_j$) e tira os bits: $y_2 = t_4$, $y_1 = t_2 \bar t_4 + t_6$, $y_0$ = paridade |
 | `vhdl/termo_15_4.vhd`, `termo_31_5.vhd` | 15:4 com dois `termo_7_3` e a soma de 3 bits; 31:5 com dois `termo_15_4` e a soma de 4 bits |
 | `vhdl/pop_7_3.vhd`, `pop_15_4.vhd`, `pop_31_5.vhd` | Só a função: a soma das entradas. É a referência das provas e a terceira estrutura de partida da síntese |
+| `vhdl/func_15_4.vhd`, `func_31_5.vhd` | 15:4 com dois `pop_7_3` e a soma de 3 bits; 31:5 com dois `func_15_4` e a soma de 4 bits |
 
 A ideia do termômetro (empilhar os uns e converter a pilha em binário) é a mesma dos
 contadores por empilhamento simétrico de Fritz e Fam (2017), que tira as XOR do caminho
@@ -110,16 +116,58 @@ padrão do dotree já é o melhor que este fluxo acha**, e por isso não há um 
 | 7:3 de FA | **5** | **2** | 10 | 3 |
 | 7:3 termômetro | 14 | 3 | 17 | 4 |
 | 7:3 só a função | **5** | **2** | **8** | **3** |
-| 15:4 de FA | **16** | **4** | **27** | **5** |
+| 15:4 de FA | 16 | 4 | 27 | 5 |
 | 15:4 com termômetro | 30 | 5 | 45 | 6 |
+| **15:4 com 7:3 funcional** | **15** | **4** | **23** | **5** |
 | 15:4 só a função | 19 | 5 | 27 | 6 |
-| 31:5 de FA | **39** | **6** | **59** | **7** |
+| 31:5 de FA | 39 | 6 | 59 | 7 |
 | 31:5 com termômetro | 63 | 7 | 98 | 8 |
+| **31:5 com 7:3 funcional** | **37** | **6** | **54** | **7** |
 | 31:5 só a função | 47 | 7 | 62 | 8 |
 
-No FPGA, o mapeador de LUTs refaz a lógica e a estrutura escrita importa pouco. O
+O `func_31_5` na LUT6 usa ainda uma célula `MUXF7` (junta duas LUT6), que não entra na
+contagem de LUTs. No FPGA, o mapeador de LUTs refaz a lógica e a estrutura escrita importa pouco. O
 termômetro, bom no ASIC, sai **pior** em LUTs, porque abre funções que a LUT já cobre
 inteiras. Cada tecnologia pede uma descrição própria.
+
+## Conjuntos do dotree
+
+Cada conjunto usa **uma** arquitetura de 7:3, e o 15:4 e o 31:5 são feitos dela, como no VHDL
+que o dotree gera com aquele conjunto (VHD-12). Os valores, em $A_{FA}$ e $T_{FA}$, são as
+últimas linhas de `python3 -I tabela.py resultados.txt`. Todos os conjuntos põem o FA em
+1 e 1, porque tudo é dividido por ele.
+
+| Conjunto | Arquitetura do `counter_7_3` no VHDL | HA | 7:3 | 15:4 | 31:5 |
+|---|---|---|---|---|---|
+| Padrão (spec 00) | rede de 4 FA | 0,5, 0,5 | 4, 3 | 11, 5 | 26, 9 |
+| [`asicSky130`](#asicsky130) | `termometro`, sem FA | 0,87, 0,52 | 6,2, 1,69 | 20,8, 3,06 | 46,86, 4,78 |
+| [`fpgaLut6`](#fpgalut6) | `funcional`, só a soma | 1, 1 | 2,5, 2 | 7,5, 4 | 18,5, 6 |
+| [`fpgaLut4`](#fpgalut4) | `funcional`, só a soma | 1, 1 | 4, 3 | 11,5, 5 | 27, 7 |
+
+### asicSky130
+
+"ASIC sky130, rápido" no painel. Biblioteca `sky130_fd_sc_hd`, canto típico, Yosys e ABC
+com o roteiro `r6` (mapeamento por atraso e dimensionamento). O FA mede 37,54 µm² e 282 ps;
+cada célula é dividida por ele. O 7:3 é o `termo_7_3`, a estrutura mais rápida nos três
+contadores. Por área, o padrão já é o melhor deste fluxo.
+
+### fpgaLut6
+
+"FPGA com LUT6" no painel. `synth_xilinx -abc9 -nocarry`. A área é o número de LUTs e o
+atraso o número de LUTs no caminho mais longo, e o FA ocupa 2 LUTs em 1 nível. O 7:3 é o
+`pop_7_3` (só a soma), com o 15:4 e o 31:5 feitos dele.
+
+### fpgaLut4
+
+"FPGA com LUT4" no painel. `synth_ice40 -abc9 -nocarry`, com as mesmas medidas da LUT6. O
+FA também ocupa 2 LUTs em 1 nível. A arquitetura do 7:3 é a mesma da LUT6.
+
+### Prova do VHDL gerado
+
+Os casos de referência `c73_asic`, `c154_asic`, `c315_asic`, `c73_lut6` a `c315_lut6` e
+`c73_lut4` a `c315_lut4` (`app/core/examples/vhdl_referencia.rs`) acertam todas as entradas
+no GHDL e no ModelSim ASE 10.1d, sem avisos. O `c73_asic_quebrado` (o `y1` do termômetro
+errado) erra 56 de 128 e é acusado.
 
 ## Limites
 
@@ -131,9 +179,10 @@ inteiras. Cada tecnologia pede uma descrição própria.
 - **Um canto e um fluxo:** sky130 típico, com o ABC sem restrição de carga de saída. Outra
   biblioteca, outro canto ou uma ferramenta comercial dão outros números. Por isso o
   método é reproduzível e os números ficam como **um** conjunto medido, não como verdade.
-- **O VHDL gerado pelo dotree não mudou.** O `counter_7_3` do app continua sendo a rede de
-  FA conferida no GHDL e no ModelSim. O `termo_7_3` daqui é a alternativa provada para
-  quem quiser trocar a arquitetura.
+- **O VHDL segue o conjunto, não os valores.** Com o padrão ou com custos digitados, o
+  `counter_7_3` é a rede de FA. Só um conjunto medido em vigor troca a arquitetura. Se um
+  valor do conjunto for editado, os custos passam a ser personalizados e o VHDL volta à
+  rede de FA.
 
 ## Para reproduzir
 

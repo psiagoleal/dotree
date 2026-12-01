@@ -33,7 +33,20 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   - as tabelas e o script que refaz tudo.
 
   No ASIC, o 7:3 rápido sai com 1,69 $T_{FA}$ (6,2 $A_{FA}$); na LUT6, com 2,5 $A_{FA}$ e
-  2 $T_{FA}$. O VHDL gerado não mudou (GER-12, ADR 0006, MT-55).
+  2 $T_{FA}$ (GER-12, ADR 0006, MT-55).
+- **Origem dos custos e VHDL do conjunto medido:** os custos dizem de onde vieram (o padrão,
+  um conjunto medido ou valores seus), com link para a convenção de custo ou para o
+  conjunto no estudo, dica com o método em cada botão e o conjunto em vigor marcado.
+  - Editar um valor torna os custos seus. O conjunto vai no arquivo (`costs.profile`).
+  - Com um conjunto medido, o `counter_7_3` do VHDL é a arquitetura que foi medida: por
+    código termômetro, sem FA, para ASIC; só a soma para FPGA. O 15:4 e o 31:5 são feitos
+    dele. O painel do VHDL diz qual sai e por quê.
+  - Conferido no GHDL e no ModelSim ASE 10.1d, inclusive um termômetro estragado de
+    propósito.
+  - Com o 7:3 funcional por dentro, o 15:4 e o 31:5 do FPGA ficaram menores, e os
+    conjuntos foram refeitos: LUT6 7,5 e 18,5 $A_{FA}$; LUT4 11,5 e 27.
+  - Links para a documentação no painel de custos, no do VHDL (spec 06) e na ajuda do
+    otimizador (spec 03) (GER-12, VHD-12, ADR 0006, MT-56).
 
 ### Corrigido
 - **O otimizador deixava de fora contadores baratos.** As regras da heurística só usavam

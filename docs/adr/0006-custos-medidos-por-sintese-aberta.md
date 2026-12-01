@@ -3,7 +3,7 @@
 # ADR 0006: Custos de tecnologia medidos por síntese aberta, não informados
 
 - **Status:** Accepted
-- **Data:** 2026-12-01
+- **Data:** 2026-12-01 (emenda do mesmo dia: o VHDL segue o conjunto, MT-56)
 - **Decisores:** Iago Leal
 - **Tags:** custos, células, ASIC, FPGA, reprodutibilidade
 
@@ -39,8 +39,17 @@ formal, e a prova tem um controle com defeito plantado.
 O painel de custos ganha três conjuntos medidos (ASIC sky130 rápido, FPGA com LUT6, FPGA
 com LUT4), aplicados por botão. O padrão continua sendo a rede de FA.
 
-O VHDL gerado não muda. O `counter_7_3` sem FA (`termo_7_3`) fica no estudo, provado, como
-alternativa.
+**Emenda (MT-56).** Os custos guardam de onde vieram (`profile`), e o VHDL segue o conjunto
+em vigor. Cada conjunto fixa uma arquitetura de 7:3, da qual o 15:4 e o 31:5 são feitos,
+exatamente como foi medido:
+
+- ASIC sky130: o `termometro`, sem FA;
+- FPGA com LUT6 e com LUT4: o `funcional`, só a soma. Com ele, o 15:4 e o 31:5 ocupam menos
+  LUTs que com a rede de FA (LUT6: 15 e 37 contra 16 e 39), e os conjuntos de FPGA foram
+  refeitos com esses números.
+
+Sem conjunto, o VHDL é a rede de FA, como antes. A interface mostra a origem dos custos e a
+arquitetura do 7:3, com links para o estudo e para as specs.
 
 ## Consequências
 
@@ -48,7 +57,8 @@ alternativa.
   - qualquer pessoa refaz os números em cerca de 35 s;
   - o aluno vê que o mesmo contador custa diferente em cada tecnologia: mais rápido e maior
     no ASIC, menor e mais rápido na LUT6, sem ganho na LUT4;
-  - o otimizador trabalha com esses custos sem mudança.
+  - o otimizador trabalha com esses custos sem mudança;
+  - o VHDL baixado é o circuito cujos custos estão na tela.
 - **Impacto negativo:**
   - os números valem para um fluxo e um canto, sem roteamento no FPGA;
   - a célula é medida sozinha.
@@ -62,8 +72,9 @@ alternativa.
 - Proibido: pôr no app um custo de tecnologia que não saia de `medir.sh` e `tabela.py`, ou
   de outro método versionado e reproduzível.
 - Obrigatório:
-  - mudar um conjunto medido junto com `resultados.txt`, a tabela do estudo e o teste
-    `MEASURED_COSTS` de `app/web/src/lib/costs.spec.ts`;
+  - mudar um conjunto medido junto com `resultados.txt`, a tabela do estudo,
+    `CostProfile::costs` no núcleo, o teste `cost_profiles` e o `MEASURED_COSTS` da web;
+  - a arquitetura de 7:3 que o VHDL usa com um conjunto é a que o estudo mediu para ele;
   - toda variante de contador do estudo passa pela prova formal.
 
 > Qualquer desvio desta regra viola as diretrizes de conformidade arquitetural do projeto

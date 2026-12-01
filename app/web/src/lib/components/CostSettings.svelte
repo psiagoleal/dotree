@@ -10,15 +10,18 @@
 		COUNTER_KEYS,
 		MEASURED_COSTS,
 		MEASURED_KEYS,
+		costOrigin,
 		costText,
 		counterCost,
 		isDefaultCosts,
+		keepProfile,
 		networkCost,
 		parseCost,
 		type CostKey,
-		type CounterKey,
-		type MeasuredKey
+		type CounterKey
 	} from '#lib/costs.ts';
+	import type { CostProfile } from '#lib/core.ts';
+	import { DOCS, studySet } from '#lib/docs.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -121,7 +124,11 @@
 			refusal = m.costs_invalid({ fields: invalid.map((k) => LABEL[k]()).join(', ') });
 			return;
 		}
-		const next = Object.fromEntries([...parsed, ...parsedCounters]) as unknown as Costs;
+		// The set in force stays only while every value is still its own (MT-56).
+		const next = keepProfile(
+			Object.fromEntries([...parsed, ...parsedCounters]) as unknown as Costs,
+			costs
+		);
 		refusal = onchange(next)
 			? null
 			: m.costs_invalid({ fields: COST_KEYS.map((k) => LABEL[k]()).join(', ') });
@@ -133,12 +140,19 @@
 
 	// MT-55: like restore, a measured set applies at once; the new snapshot refills the
 	// fields, even with the set already in force.
-	const MEASURED_LABEL: Record<MeasuredKey, () => string> = {
+	const MEASURED_LABEL: Record<CostProfile, () => string> = {
 		asicSky130: m.costs_measured_asicSky130,
 		fpgaLut6: m.costs_measured_fpgaLut6,
 		fpgaLut4: m.costs_measured_fpgaLut4
 	};
-	function useMeasured(k: MeasuredKey) {
+	// MT-56: a tooltip with the method of each set, and the origin of the costs in force.
+	const MEASURED_TIP: Record<CostProfile, () => string> = {
+		asicSky130: m.costs_measured_tip_asicSky130,
+		fpgaLut6: m.costs_measured_tip_fpgaLut6,
+		fpgaLut4: m.costs_measured_tip_fpgaLut4
+	};
+	const origin = $derived(costOrigin(costs));
+	function useMeasured(k: CostProfile) {
 		refusal = null;
 		onchange({ ...MEASURED_COSTS[k] });
 	}
@@ -148,14 +162,24 @@
 	<summary>
 		{m.costs_title()}
 		<span class="current" data-testid="costs-summary">{summary}</span>
-		{#if !isDefaultCosts(costs)}<span class="badge">{m.costs_custom()}</span>{/if}
+		{#if origin === 'custom'}
+			<span class="badge">{m.costs_custom()}</span>
+		{:else if origin !== 'default'}
+			<span class="badge" data-testid="costs-badge"
+				>{m.costs_badge_measured({ set: MEASURED_LABEL[origin]() })}</span
+			>
+		{/if}
 	</summary>
 	<form onsubmit={apply} aria-describedby={`${id}-note`}>
 		<div class="fields" role="group" aria-label={m.costs_title()}>
 			<div class="grid">
 				<span></span>
-				<span class="head" aria-hidden="true">{m.metric_area()} (A<sub>FA</sub>)</span>
-				<span class="head" aria-hidden="true">{m.metric_delay()} (T<sub>FA</sub>)</span>
+				<span class="head" aria-hidden="true" title={m.costs_tip_area()}
+					>{m.metric_area()} (A<sub>FA</sub>)</span
+				>
+				<span class="head" aria-hidden="true" title={m.costs_tip_delay()}
+					>{m.metric_delay()} (T<sub>FA</sub>)</span
+				>
 				<span class="kind" aria-hidden="true">FA</span>
 				{#each ['faArea', 'faDelay'] as const as k (k)}
 					{@render field(k)}
@@ -194,13 +218,41 @@
 					type="button"
 					class="secondary"
 					data-testid={`costs-measured-${k}`}
+					title={MEASURED_TIP[k]()}
+					aria-pressed={origin === k}
 					onclick={() => useMeasured(k)}
 					disabled={readOnly}>{MEASURED_LABEL[k]()}</button
 				>
 			{/each}
 		</div>
+		<p class="origin" data-testid="costs-origin">
+			{#if origin === 'default'}
+				{m.costs_origin_default()}
+				<a href={DOCS.costConvention} target="_blank" rel="external noopener noreferrer"
+					>{m.costs_link_convention()}</a
+				>
+			{:else if origin === 'custom'}
+				{m.costs_origin_custom()}
+				<a href={DOCS.costConvention} target="_blank" rel="external noopener noreferrer"
+					>{m.costs_link_convention()}</a
+				>
+			{:else}
+				{m.costs_origin_measured({
+					set: MEASURED_LABEL[origin](),
+					how: MEASURED_TIP[origin]()
+				})}
+				<a href={studySet(origin)} target="_blank" rel="external noopener noreferrer"
+					>{m.costs_link_set()}</a
+				>
+			{/if}
+		</p>
 		{#if refusal}<p class="refusal" role="alert">{refusal}</p>{/if}
-		<p class="note" id={`${id}-note`}>{m.costs_note()}</p>
+		<p class="note" id={`${id}-note`}>
+			{m.costs_note()}
+			<a href={DOCS.study} target="_blank" rel="external noopener noreferrer"
+				>{m.costs_link_study()}</a
+			>
+		</p>
 	</form>
 </details>
 
@@ -276,6 +328,14 @@
 	}
 	input[aria-invalid='true'] {
 		border-color: var(--color-danger);
+	}
+	.origin {
+		margin: 0;
+		font-size: 0.9rem;
+	}
+	.measured button[aria-pressed='true'] {
+		background: var(--color-accent);
+		color: var(--color-bg);
 	}
 	.measured {
 		display: flex;

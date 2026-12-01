@@ -17,7 +17,7 @@ use dotree_core::expr::analyze;
 use dotree_core::help::dadda_solution;
 use dotree_core::matrix::DotMatrix;
 use dotree_core::netlist::{Netlist, Wire};
-use dotree_core::reduce::Reduction;
+use dotree_core::reduce::{CostProfile, Reduction};
 use dotree_core::vhdl::{
     BEHAVIORAL_SUFFIX, BOARD_SUFFIX, DEFAULT_NAME, Language, VhdlFile, generate,
 };
@@ -301,6 +301,62 @@ fn main() {
         let nc = Netlist::from_reduction(&mc, &r).expect("complete");
         write(dir, case, &mc, &nc, lang, "ok", &mut list);
     }
+    // VHD-12 (MT-56): with a measured set, the 7:3 is the measured architecture, and the
+    // 15:4 and the 31:5 are made of it: the thermometer for the ASIC, the function for the
+    // FPGA. Each set on the 7:3, the 15:4 and the 31:5.
+    let src31 = "A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH \
+                 + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF";
+    for (tag, p) in [
+        ("asic", CostProfile::AsicSky130),
+        ("lut6", CostProfile::FpgaLut6),
+        ("lut4", CostProfile::FpgaLut4),
+    ] {
+        for (kind, n) in [("c73", 7), ("c154", 15), ("c315", 31)] {
+            let (src, vars): (String, Vec<(char, u32)>) = if n == 31 {
+                (src31.into(), ('A'..='H').map(|v| (v, 1)).collect())
+            } else {
+                let vars: Vec<(char, u32)> = ('A'..='O').take(n).map(|v| (v, 1)).collect();
+                let src: Vec<String> = vars.iter().map(|(v, _)| v.to_string()).collect();
+                (src.join("+"), vars)
+            };
+            let mc = matrix(&src, &vars);
+            let mut r = Reduction::new(&mc);
+            r.set_costs(p.costs());
+            let ids: Vec<usize> = r.points().iter().map(|p| p.id).collect();
+            r.form_cell(&ids).expect("a counter");
+            r.conclude_level().expect("level with cells");
+            let nc = Netlist::from_reduction(&mc, &r).expect("complete");
+            write(
+                dir,
+                &format!("{kind}_{tag}"),
+                &mc,
+                &nc,
+                Language::PtBr,
+                "ok",
+                &mut list,
+            );
+            // The thermometer with y1 = t2 or t6 (the 4s and 5s count as 2s and 3s).
+            if (kind, tag) == ("c73", "asic") {
+                let mut files = generate(&mc, &nc, DEFAULT_NAME, Language::PtBr).expect("vhdl");
+                let f = files
+                    .iter_mut()
+                    .find(|f| f.name == "counter_7_3.vhd")
+                    .expect("counter file");
+                let y1 = "y1 <= (t2 and not t4) or t6;";
+                assert!(f.contents.contains(y1), "a thermometer to break");
+                f.contents = f.contents.replace(y1, "y1 <= t2 or t6;");
+                let tb = format!("tb_{DEFAULT_NAME}");
+                write_files(
+                    dir,
+                    "c73_asic_quebrado",
+                    &files,
+                    (&tb, "falha", 2),
+                    &mut list,
+                );
+            }
+        }
+    }
+
     let (m1, n1) = r1_with_7_3();
     write(dir, "r1_c73", &m1, &n1, Language::PtBr, "ok", &mut list);
 

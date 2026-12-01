@@ -1,5 +1,6 @@
 # Caminho relativo: docs/estudos/contadores-por-tecnologia/tabela.py
-"""MT-55: tabelas do estudo a partir de resultados.txt (medir.sh), em A_FA e T_FA.
+"""MT-55 e MT-56: tabelas do estudo a partir de resultados.txt (medir.sh), em A_FA e T_FA,
+e os conjuntos de custos medidos que o dotree usa, em centesimos.
 
 Cada medida e dividida pela do FA no mesmo fluxo: mesmo roteiro do ABC no ASIC, mesma
 familia no FPGA. Uso: python3 -I tabela.py resultados.txt
@@ -9,7 +10,15 @@ import sys
 from collections import defaultdict
 
 ORDEM = ["half_adder", "counter_7_3", "termo_7_3", "pop_7_3", "counter_15_4", "termo_15_4",
-         "pop_15_4", "counter_31_5", "termo_31_5", "pop_31_5"]
+         "func_15_4", "pop_15_4", "counter_31_5", "termo_31_5", "func_31_5", "pop_31_5"]
+# Cada conjunto usa uma arquitetura de 7:3 so, e o 15:4 e o 31:5 sao feitos dela, como no
+# VHDL que o dotree gera com aquele conjunto (VHD-12).
+CONJUNTOS = {
+    "asicSky130": ("asic", "r6", ["half_adder", "termo_7_3", "termo_15_4", "termo_31_5"]),
+    "fpgaLut6": ("fpga", "xilinx", ["half_adder", "pop_7_3", "func_15_4", "func_31_5"]),
+    "fpgaLut4": ("fpga", "ice40", ["half_adder", "pop_7_3", "func_15_4", "func_31_5"]),
+}
+CAMPOS = ["ha", "c73", "c154", "c315"]
 ROTEIROS = {"r4": "area (map -a)", "r6": "atraso (map, upsize, dnsize)"}
 
 asic = defaultdict(dict)
@@ -46,3 +55,16 @@ for fam in ("xilinx", "ice40"):
         l, n = fpga[fam][t]
         niv = n.split("+")[0]
         print(f"| {t} | {l} | {n} | {l / fa_l:.2f} | {int(niv) / int(fa_n):.2f} |")
+
+print("\nConjuntos do dotree, em centesimos de A_FA e T_FA (FA = 100 e 100):\n")
+for nome, (tec, fluxo, celulas) in CONJUNTOS.items():
+    if tec == "asic":
+        fa_a, fa_t = asic[fluxo]["full_adder"]
+        med = {t: asic[fluxo][t] for t in celulas}
+    else:
+        fa_a, fa_t = fpga[fluxo]["full_adder"]
+        fa_t = int(fa_t)
+        med = {t: (fpga[fluxo][t][0], int(fpga[fluxo][t][1].split("+")[0])) for t in celulas}
+    pares = [f"{c}Area: {round(100 * med[t][0] / fa_a)}, {c}Delay: {round(100 * med[t][1] / fa_t)}"
+             for c, t in zip(CAMPOS, celulas)]
+    print(f"- {nome}: " + "; ".join(pares))

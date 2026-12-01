@@ -1,7 +1,17 @@
 // Caminho relativo: app/web/src/lib/costs.spec.ts
 import { describe, expect, it } from 'vitest';
 import { COST_MAX, COST_MIN, DEFAULT_COSTS } from './core';
-import { MEASURED_COSTS, MEASURED_KEYS, costText, isDefaultCosts, parseCost } from './costs';
+import {
+	COST_KEYS,
+	COUNTER_KEYS,
+	MEASURED_COSTS,
+	MEASURED_KEYS,
+	costOrigin,
+	costText,
+	isDefaultCosts,
+	keepProfile,
+	parseCost
+} from './costs';
 
 describe('parseCost (GER-12)', () => {
 	it('reads decimals with a comma or a point, in hundredths', () => {
@@ -51,10 +61,10 @@ describe('isDefaultCosts', () => {
 	});
 });
 
-describe('MEASURED_COSTS (GER-12, MT-55)', () => {
-	it('are the study tables, each cell over the FA of the same flow', () => {
-		// docs/estudos/contadores-por-tecnologia: ASIC by delay (r6), the fastest proven
-		// structure of each counter; FPGA by the smallest number of LUTs.
+describe('MEASURED_COSTS (GER-12, MT-55, MT-56)', () => {
+	it('are the sets of the core, each with its name as the profile', () => {
+		// docs/estudos/contadores-por-tecnologia, last lines of tabela.py; the core test
+		// cost_profiles holds the same numbers.
 		expect(MEASURED_COSTS.asicSky130).toEqual({
 			faArea: 100,
 			faDelay: 100,
@@ -65,7 +75,8 @@ describe('MEASURED_COSTS (GER-12, MT-55)', () => {
 			c154Area: 2080,
 			c154Delay: 306,
 			c315Area: 4686,
-			c315Delay: 478
+			c315Delay: 478,
+			profile: 'asicSky130'
 		});
 		expect(MEASURED_COSTS.fpgaLut6).toEqual({
 			faArea: 100,
@@ -74,10 +85,11 @@ describe('MEASURED_COSTS (GER-12, MT-55)', () => {
 			haDelay: 100,
 			c73Area: 250,
 			c73Delay: 200,
-			c154Area: 800,
+			c154Area: 750,
 			c154Delay: 400,
-			c315Area: 1950,
-			c315Delay: 600
+			c315Area: 1850,
+			c315Delay: 600,
+			profile: 'fpgaLut6'
 		});
 		expect(MEASURED_COSTS.fpgaLut4).toEqual({
 			faArea: 100,
@@ -86,21 +98,42 @@ describe('MEASURED_COSTS (GER-12, MT-55)', () => {
 			haDelay: 100,
 			c73Area: 400,
 			c73Delay: 300,
-			c154Area: 1350,
+			c154Area: 1150,
 			c154Delay: 500,
-			c315Area: 2950,
-			c315Delay: 700
+			c315Area: 2700,
+			c315Delay: 700,
+			profile: 'fpgaLut4'
 		});
 	});
 
 	it('are all inside the range of a cost, and none is the default', () => {
 		for (const c of Object.values(MEASURED_COSTS)) {
-			for (const v of Object.values(c)) {
-				expect(v).toBeGreaterThanOrEqual(COST_MIN);
-				expect(v).toBeLessThanOrEqual(COST_MAX);
+			for (const k of [...COST_KEYS, ...COUNTER_KEYS]) {
+				expect(c[k]).toBeGreaterThanOrEqual(COST_MIN);
+				expect(c[k]).toBeLessThanOrEqual(COST_MAX);
 			}
 			expect(isDefaultCosts(c)).toBe(false);
 		}
 		expect(Object.keys(MEASURED_COSTS)).toEqual(MEASURED_KEYS);
+	});
+});
+
+describe('costOrigin and keepProfile (MT-56)', () => {
+	it('names where the costs came from', () => {
+		expect(costOrigin(DEFAULT_COSTS)).toBe('default');
+		expect(costOrigin(MEASURED_COSTS.fpgaLut4)).toBe('fpgaLut4');
+		expect(costOrigin({ ...DEFAULT_COSTS, haArea: 70 })).toBe('custom');
+		// The values of a set without its name are one's own costs.
+		const bare = { ...MEASURED_COSTS.asicSky130, profile: undefined };
+		expect(costOrigin(bare)).toBe('custom');
+	});
+
+	it('keeps the set only when the values applied are still its values', () => {
+		const bare = { ...MEASURED_COSTS.fpgaLut6, profile: undefined };
+		expect(keepProfile(bare, MEASURED_COSTS.fpgaLut6)).toEqual(MEASURED_COSTS.fpgaLut6);
+		const edited = { ...bare, c73Area: 300 };
+		expect(keepProfile(edited, MEASURED_COSTS.fpgaLut6)).toEqual(edited);
+		expect(keepProfile(bare, DEFAULT_COSTS)).toEqual(bare);
+		expect(keepProfile(bare, MEASURED_COSTS.fpgaLut4)).toEqual(bare);
 	});
 });

@@ -17,7 +17,7 @@ use crate::board::{self, DE2_PINS, DISPLAYS, LEDS, MAX_INPUT_BITS, SEGMENTS};
 use crate::expr::Polynomial;
 use crate::matrix::DotMatrix;
 use crate::netlist::{Netlist, Wire};
-use crate::reduce::{CellKind, Costs, Time};
+use crate::reduce::{CellKind, CostProfile, Costs, Time};
 use crate::verify::sample_vectors;
 
 /// `to_bin` of the testbenches: a vector as a string of 0s and 1s for the reports.
@@ -339,6 +339,19 @@ struct Parts {
     c315: bool,
 }
 
+/// Where the measured sets and the architectures they pick are documented (ADR 0006).
+pub const STUDY_URL: &str = "https://github.com/psiagoleal/dotree/blob/main/docs/estudos/contadores-por-tecnologia/README.md";
+
+/// The name of a measured set in the VHDL, ASCII.
+fn profile_name(p: CostProfile, pt: bool) -> &'static str {
+    match (p, pt) {
+        (CostProfile::AsicSky130, true) => "ASIC sky130, rapido",
+        (CostProfile::AsicSky130, false) => "ASIC sky130, fast",
+        (CostProfile::FpgaLut6, _) => "FPGA LUT6",
+        (CostProfile::FpgaLut4, _) => "FPGA LUT4",
+    }
+}
+
 const FA_COMPONENT: &str = "    component full_adder is\n        port (x, y, z : in std_logic; s, k : out std_logic);\n    end component full_adder;\n";
 const C73_COMPONENT: &str = "    component counter_7_3 is\n        port (x0, x1, x2, x3, x4, x5, x6 : in std_logic; y0, y1, y2 : out std_logic);\n    end component counter_7_3;\n";
 
@@ -389,34 +402,124 @@ impl Gen<'_> {
         )
     }
 
-    /// The 7:3 counter of ADR 0005: two FA over six inputs, one over the two sums and the
-    /// seventh input, one over the three carries. 4 FA, 3 FA deep.
+    /// The 7:3 counter (ADR 0005). Its architecture follows the measured set in force, so
+    /// the VHDL is the circuit that was measured (VHD-12, ADR 0006): without one, the FA
+    /// network (4 FA, 3 deep); with the ASIC set, the thermometer without FA; with an FPGA
+    /// set, the function alone, which the LUT mapper fits best.
     fn counter_7_3(&self) -> String {
+        let profile = self.n.costs.profile;
+        let pt = self.lang == Language::PtBr;
+        let how = match profile {
+            None => self
+                .t(
+                    "4 full_adder, 3 em serie (ADR 0005 do dotree)",
+                    "4 full_adder, 3 in series (dotree ADR 0005)",
+                )
+                .to_string(),
+            Some(p @ CostProfile::AsicSky130) => format!(
+                "{} {}
+-- {STUDY_URL}",
+                self.t(
+                    "sem full_adder, por codigo termometro: a arquitetura medida para os custos",
+                    "without full_adder, by thermometer code: the architecture measured for the costs"
+                ),
+                profile_name(p, pt),
+            ),
+            Some(p) => format!(
+                "{} {}
+-- {STUDY_URL}",
+                self.t(
+                    "so a funcao, para o mapeador de LUTs: a arquitetura medida para os custos",
+                    "the function alone, for the LUT mapper: the architecture measured for the costs"
+                ),
+                profile_name(p, pt),
+            ),
+        };
         let mut o = format!(
-            "-- counter_7_3 - {}\n-- {}\n",
+            "-- counter_7_3 - {}\n-- {how}\n",
             self.t(
                 "contador 7:3: y2 y1 y0 = numero de entradas x em 1",
                 "7:3 counter: y2 y1 y0 = number of inputs x at 1"
             ),
-            self.t(
-                "4 full_adder, 3 em serie (ADR 0005 do dotree)",
-                "4 full_adder, 3 in series (dotree ADR 0005)"
-            )
         );
-        o.push_str(
-            "library ieee;\nuse ieee.std_logic_1164.all;\nuse work.all;\n\n\
-             entity counter_7_3 is\n    port (\n        x0, x1, x2, x3, x4, x5, x6 : in  std_logic;\n        y0, y1, y2                 : out std_logic\n    );\nend counter_7_3;\n\n\
-             architecture structural of counter_7_3 is\n",
-        );
-        o.push_str(FA_COMPONENT);
-        o.push_str(
-            "    signal s1, k1, s2, k2, k3 : std_logic;\nbegin\n\
-             \x20   FA1 : full_adder port map (x => x0, y => x1, z => x2, s => s1, k => k1);\n\
-             \x20   FA2 : full_adder port map (x => x3, y => x4, z => x5, s => s2, k => k2);\n\
-             \x20   FA3 : full_adder port map (x => s1, y => s2, z => x6, s => y0, k => k3);\n\
-             \x20   FA4 : full_adder port map (x => k1, y => k2, z => k3, s => y1, k => y2);\n\
-             end architecture structural;\n",
-        );
+        let entity = "entity counter_7_3 is\n    port (\n        x0, x1, x2, x3, x4, x5, x6 : in  std_logic;\n        y0, y1, y2                 : out std_logic\n    );\nend counter_7_3;\n\n";
+        match profile {
+            None => {
+                o.push_str("library ieee;\nuse ieee.std_logic_1164.all;\nuse work.all;\n\n");
+                o.push_str(entity);
+                o.push_str("architecture structural of counter_7_3 is\n");
+                o.push_str(FA_COMPONENT);
+                o.push_str(
+                    "    signal s1, k1, s2, k2, k3 : std_logic;\nbegin\n\
+                     \x20   FA1 : full_adder port map (x => x0, y => x1, z => x2, s => s1, k => k1);\n\
+                     \x20   FA2 : full_adder port map (x => x3, y => x4, z => x5, s => s2, k => k2);\n\
+                     \x20   FA3 : full_adder port map (x => s1, y => s2, z => x6, s => y0, k => k3);\n\
+                     \x20   FA4 : full_adder port map (x => k1, y => k2, z => k3, s => y1, k => y2);\n\
+                     end architecture structural;\n",
+                );
+            }
+            Some(CostProfile::AsicSky130) => {
+                o.push_str("library ieee;\nuse ieee.std_logic_1164.all;\n\n");
+                o.push_str(entity);
+                let _ = writeln!(
+                    o,
+                    "-- {}\n-- {}",
+                    self.t(
+                        "aK = pelo menos K de x0..x3 em 1; bK = pelo menos K de x4..x6 em 1;",
+                        "aK = at least K of x0..x3 at 1; bK = at least K of x4..x6 at 1;"
+                    ),
+                    self.t(
+                        "tK = pelo menos K das 7 em 1 = OU de aI e bJ com I + J = K",
+                        "tK = at least K of the 7 at 1 = OR of aI and bJ with I + J = K"
+                    ),
+                );
+                o.push_str(
+                    "architecture termometro of counter_7_3 is\n\
+                     \x20   signal p, q, o, a1, a2, a3, a4, b1, b2, b3, t2, t4, t6 : std_logic;\n\
+                     begin\n\
+                     \x20   p  <= x0 and x1;\n\
+                     \x20   q  <= x2 and x3;\n\
+                     \x20   o  <= (x0 or x1) and (x2 or x3);\n\
+                     \x20   a1 <= x0 or x1 or x2 or x3;\n\
+                     \x20   a2 <= p or q or o;\n\
+                     \x20   a3 <= (p and (x2 or x3)) or (q and (x0 or x1));\n\
+                     \x20   a4 <= p and q;\n\
+                     \x20   b1 <= x4 or x5 or x6;\n\
+                     \x20   b2 <= (x4 and x5) or (x4 and x6) or (x5 and x6);\n\
+                     \x20   b3 <= x4 and x5 and x6;\n\
+                     \x20   t2 <= a2 or (a1 and b1) or b2;\n\
+                     \x20   t4 <= a4 or (a3 and b1) or (a2 and b2) or (a1 and b3);\n\
+                     \x20   t6 <= (a4 and b2) or (a3 and b3);\n\
+                     \x20   y0 <= x0 xor x1 xor x2 xor x3 xor x4 xor x5 xor x6;\n\
+                     \x20   y1 <= (t2 and not t4) or t6;\n\
+                     \x20   y2 <= t4;\n\
+                     end architecture termometro;\n",
+                );
+            }
+            Some(_) => {
+                o.push_str(
+                    "library ieee;\nuse ieee.std_logic_1164.all;\nuse ieee.numeric_std.all;\n\n",
+                );
+                o.push_str(entity);
+                o.push_str(
+                    "architecture funcional of counter_7_3 is\n\
+                     \x20   function b(v : std_logic) return unsigned is\n\
+                     \x20   begin\n\
+                     \x20       if v = '1' then\n\
+                     \x20           return to_unsigned(1, 3);\n\
+                     \x20       end if;\n\
+                     \x20       return to_unsigned(0, 3);\n\
+                     \x20   end function b;\n\
+                     \x20   signal c : unsigned(2 downto 0);\n\
+                     begin\n\
+                     \x20   c <= b(x0) + b(x1) + b(x2) + b(x3) + b(x4) + b(x5) + b(x6);\n\
+                     \x20   y0 <= c(0);\n\
+                     \x20   y1 <= c(1);\n\
+                     \x20   y2 <= c(2);\n\
+                     end architecture funcional;\n",
+                );
+            }
+        }
         o
     }
 
@@ -691,6 +794,15 @@ impl Gen<'_> {
         // Other costs than the convention of spec 00 are stated, so the metrics can be
         // checked (GER-12).
         let c = n.costs;
+        if let Some(p) = c.profile {
+            let _ = writeln!(
+                o,
+                "-- {}: {}, {} ({STUDY_URL})",
+                self.t("Custos", "Costs"),
+                profile_name(p, self.lang == Language::PtBr),
+                self.t("medidos por sintese", "measured by synthesis"),
+            );
+        }
         if c != Costs::default() {
             let mut line = format!(
                 "-- {}: FA {} A_FA, {} T_FA; HA {} A_FA, {} T_FA",

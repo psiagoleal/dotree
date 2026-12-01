@@ -23,6 +23,7 @@
 	} from '#lib/preference.ts';
 	import ConfirmDialog from './ConfirmDialog.svelte';
 	import LevelPanel from './LevelPanel.svelte';
+	import { DOCS } from '#lib/docs.ts';
 
 	let {
 		session,
@@ -172,6 +173,11 @@
 
 {#if shown}
 	<p class="note" data-testid="optimizer-mode">{mode(shown)}</p>
+	<p class="note">
+		<a href={DOCS.optimizer} target="_blank" rel="external noopener noreferrer"
+			>{m.optimizer_doc_link()}</a
+		>
+	</p>
 	<ol class="options" data-testid="optimizer-options">
 		{#each options as o, i (i)}
 			<li data-testid={`optimizer-option-${i + 1}`}>{summary(o, i + 1)}</li>

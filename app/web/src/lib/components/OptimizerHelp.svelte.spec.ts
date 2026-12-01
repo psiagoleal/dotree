@@ -5,6 +5,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
+import { DOCS } from '#lib/docs.ts';
 import Compression from './Compression.svelte';
 import { loadCore, type Core } from '#lib/core.ts';
 import { searchOptimizer } from '#lib/wasm/dotree.js';
@@ -57,6 +58,10 @@ describe('Optimizer (AJU-14, MT-46)', () => {
 		await expect
 			.element(page.getByTestId('optimizer-mode'))
 			.toHaveTextContent(/^Busca exata até 15,5 A_FA/);
+		// MT-56: the method is one link away.
+		await expect
+			.element(page.getByRole('link', { name: 'Como o otimizador funciona (spec 03)' }))
+			.toHaveAttribute('href', DOCS.optimizer);
 		await expect
 			.element(page.getByTestId('optimizer-option-1'))
 			.toHaveTextContent(

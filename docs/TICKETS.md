@@ -13,6 +13,7 @@
 - [x] [MT-50](plano-pos-v0.1.md#mt-50-compressão-preferida-e-maior-compressor-primeiro) — Compressão preferida (forçada e marcada) e a regra do maior compressor primeiro no otimizador.
 - [x] [MT-52](plano-pos-v0.1.md#mt-52-contador-315) — Contador 31:5 (26 A_FA e 9 T_FA por padrão).
 - [x] [MT-55](plano-pos-v0.1.md#mt-55-contadores-por-tecnologia) — Contadores por tecnologia: 7:3 sem FA, custos medidos em ASIC sky130 e FPGA (LUT6, LUT4).
+- [x] [MT-56](plano-pos-v0.1.md#mt-56-origem-dos-custos-e-vhdl-do-conjunto-medido) — Origem dos custos com links, e VHDL com o 7:3 medido para o conjunto em vigor.
 - [ ] [MT-51](plano-pos-v0.1.md#mt-51-comparação-melhorada) — Comparação melhorada: colunas, ordem e diferenças.
 - [ ] [MT-48](plano-pos-v0.1.md#mt-48-vídeos-automatizados) — Vídeos de todas as funcionalidades, gerados pelo Playwright.
 - [ ] [MT-53](plano-pos-v0.1.md#mt-53-interface-em-etapas) — Interface em etapas (versão enxuta: barra que navega a página).
