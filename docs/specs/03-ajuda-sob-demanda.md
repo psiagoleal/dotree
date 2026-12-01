@@ -330,6 +330,26 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   seletor só depois da etapa 1, texto, marca, coluna na comparação, sem contar ajuda;
   níveis com a etapa 2 e a substituição.
 
+- **AJU-16** — Com ao menos uma solução na comparação (AJU-11), o sistema DEVE deixar o
+  usuário escolher **quais soluções aparecem** na tabela e **ordená-las** pela ordem em que
+  foram pedidas (o padrão), pela área, pelo atraso, pela área × atraso ou pelos níveis
+  antes do CPA, sempre em ordem crescente, com o empate na ordem em que foram pedidas. O
+  circuito do usuário fica sempre na primeira coluna. Em cada linha de custo (área,
+  atraso, níveis, área × atraso e área × atraso²), o menor valor entre os circuitos
+  completos mostrados sai em negrito, e todos os empatados também; nenhum sai quando
+  todos são iguais. Quando o usuário pedir, cada valor de uma solução mostra a diferença
+  para o circuito do usuário (`17 (+2)`, `14,5 (−0,5)` ou `6 (=)`). SE o circuito do
+  usuário estiver incompleto, nenhuma diferença aparece, e uma nota diz que ela aparece
+  com o circuito completo. "Não dominada" continua calculada entre todas as soluções
+  pedidas, mostradas ou não. As escolhas são da página: não contam ajuda nem vão para o
+  arquivo.
+  *Prova:* testes de unidade da ordem (empate, ordem de chegada), do menor valor
+  (incompleto, valor ausente, tudo igual) e da diferença (sinal, igual, ausente, valores em
+  centésimos que não são exatos em binário). Testes de componente com R1 e as três
+  soluções: esconder o Dadda (Parhami), ordenar pela área, voltar; o negrito entre os
+  mostrados; as diferenças; o circuito incompleto; nada contado. Teste de ponta a ponta:
+  R2 com Dadda e Wallace ordenados pela área, com as diferenças, sem contar ajuda.
+
 ## Fora de escopo
 
 Comparação de várias heurísticas e o gráfico área × atraso (corte do MT-46); otimalidade

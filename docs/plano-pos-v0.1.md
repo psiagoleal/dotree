@@ -682,6 +682,12 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
 - **Objetivo:** escolher as colunas, ordenar e destacar as diferenças (níveis, células por
   tipo, área, atraso).
 - **Depende de:** MT-50
+- **Feito (2026-12-01):** AJU-16. Caixas escolhem as soluções na tabela; um seletor as
+  ordena por área, atraso, área × atraso ou níveis, com o circuito do aluno sempre
+  primeiro. O menor valor de cada linha de custo sai em negrito, e uma caixa mostra a
+  diferença de cada solução para o circuito do aluno. Não dominada continua calculada
+  entre todas as soluções pedidas. Destacar só as linhas de custo: o número de células de
+  um tipo não é melhor por ser menor.
 
 ### MT-52: Contador 31:5
 - **Objetivo:** contador 31:5 no núcleo, no VHDL (GHDL e ModelSim), na interface e no

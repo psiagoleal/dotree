@@ -9,7 +9,8 @@
 
 - **Branch:** `main`
 - **Data:** 2026-12-01
-- **Commit:** `32918dc` (MT-55, #71); última *tag* `v0.3.0`.
+- **Commit:** `64595b5` (MT-56, #73) no `main`; MT-51 preparado na árvore de trabalho; última
+  *tag* `v0.3.0`.
 
 ## Metas cumpridas / Em andamento / Próximo passo
 
@@ -289,8 +290,21 @@
       - no ASIC, 7:3 com 1,69 $T_{FA}$ e 6,2 $A_{FA}$; na LUT6, 2,5 e 2; na LUT4, sem ganho.
       O painel de custos ganhou três botões de custos medidos (ADR 0006). O VHDL gerado
       não mudou.
-- [ ] Depois: MT-51 (comparação) → MT-48 (vídeos) → MT-53 enxuto; MT-54 e MT-41 depois
-      da entrega. O tempo é reavaliado entre uma etapa e outra.
+- [x] MT-56 mesclado (#73), depois de o autor refazer a branch sobre o squash do #71. O #72,
+      um retrato intermediário do MT-55 com o `resultados.txt` vazio, foi fechado. O CI do
+      `main` passou, e o Pages foi publicado.
+- [x] Teste instável `a profile has options too` corrigido: a busca do ótimo, no *worker*
+      de verdade, recriava o painel com o diálogo aberto. A causa foi reproduzida com um
+      teste temporário que atrasa o ótimo, e esse teste foi apagado depois.
+- [x] MT-51 preparado (AJU-16): colunas escolhidas, ordem por área, atraso, área × atraso
+      ou níveis, o menor valor de cada linha de custo em negrito e a diferença para o
+      circuito do aluno. 10 testes de unidade, 4 de componente e 1 trecho no e2e da
+      comparação. 247 testes de unidade e componente, 69 e2e. 11 de 12 mutações pegas;
+      a que sobreviveu é equivalente.
+- [ ] Depois: MT-48 (vídeos) → MT-53 enxuto; MT-54 e MT-41 depois da entrega. O tempo é
+      reavaliado entre uma etapa e outra.
+- [ ] Dependabot (#68, #57, #56, #54, #35) congelado até depois da entrega de 03/12. O #68
+      falha no lint; o #57 e o #56 estão contidos nele.
 - Mensagens de commit antigas (a do MT-31a, `90df97e`, e outras) citam material não
   público; ficam no histórico, porque reescrevê-lo pede *force push* no `main` (ADR 0003).
 

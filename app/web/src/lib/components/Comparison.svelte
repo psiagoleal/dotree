@@ -1,11 +1,23 @@
 <!-- Caminho relativo: app/web/src/lib/components/Comparison.svelte -->
 <!-- MT-38 (minimal): the student's circuit side by side with the automatic solutions already
      revealed. It reveals nothing new (GER-01): a solution enters with step 1 of its help (its
-     metrics) and its height table with step 2 (its levels); nothing here is counted. -->
+     metrics) and its height table with step 2 (its levels); nothing here is counted.
+     MT-51 (AJU-16): which solutions are shown, their order, the smallest value of each cost
+     row and the difference to the student's circuit. A choice of the page, like the
+     preferred compression: it counts nothing and does not go in the file. -->
 <script lang="ts">
 	import type { CompressionSession, HelpLog, Method, Snapshot } from '#lib/core.ts';
 	import { STAGE_KEY, methodTexts } from '#lib/methods.ts';
-	import { figures, nonDominated, type Figures } from '#lib/comparison.ts';
+	import {
+		SORT_KEYS,
+		difference,
+		figures,
+		nonDominated,
+		smallest,
+		sortedIndices,
+		type Figures,
+		type SortKey
+	} from '#lib/comparison.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import HeightTable from './HeightTable.svelte';
@@ -113,17 +125,44 @@
 		return [...methods, ...options, ...(preferred ? [preferred] : [])];
 	});
 
-	const columns = $derived([
-		{
-			label: figures(snap).complete ? m.comparison_student() : m.comparison_student_incomplete(),
-			f: figures(snap)
-		},
-		...shown.map((s) => ({
-			label: s.label,
-			f: figures(s.snap)
-		}))
-	]);
-	const pareto = $derived(nonDominated(columns.map((c) => c.f)));
+	// AJU-16: the solutions left out of the table (by key), and their order.
+	let hidden = $state<string[]>([]);
+	let sortKey = $state<SortKey>('shown');
+	let differences = $state(false);
+	const SORT_LABELS: Record<SortKey, () => string> = {
+		shown: m.comparison_sort_shown,
+		area: m.comparison_sort_area,
+		delay: m.comparison_sort_delay,
+		areaDelay: m.comparison_sort_area_delay,
+		levels: m.comparison_sort_levels
+	};
+	function toggle(key: string) {
+		hidden = hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];
+	}
+
+	const student = $derived(figures(snap));
+	const solutions = $derived(
+		shown.map((s) => ({ key: s.key, label: s.label, f: figures(s.snap) }))
+	);
+	// The frontier is among every circuit revealed, whatever the table shows.
+	const frontier = $derived(nonDominated([student, ...solutions.map((s) => s.f)]));
+	const columns = $derived.by(() => {
+		const kept = solutions
+			.map((s, i) => ({ ...s, pareto: frontier[i + 1] }))
+			.filter((s) => !hidden.includes(s.key));
+		return [
+			{
+				label: student.complete ? m.comparison_student() : m.comparison_student_incomplete(),
+				f: student,
+				pareto: frontier[0]
+			},
+			...sortedIndices(
+				kept.map((s) => s.f),
+				sortKey
+			).map((i) => kept[i])
+		];
+	});
+	const pareto = $derived(columns.map((c) => c.pareto));
 	const missing = $derived(METHODS.filter((method) => !shown.some((s) => s.key === method)));
 	const optimizerMissing = $derived(!shown.some((s) => s.key.startsWith('optimizer-')));
 
@@ -134,28 +173,45 @@
 	// when a column used a 31:5 (CMP-20).
 	const c315 = $derived(columns.some((c) => c.f.c315 > 0));
 	const counters = $derived(c315 || columns.some((c) => c.f.c73 + c.f.c154 > 0));
-	const ROWS = $derived<[() => string, (f: Figures) => number | null][]>([
-		[m.comparison_area, (f) => f.area],
-		[m.comparison_delay, (f) => f.delay],
-		[() => 'FA', (f) => f.fa],
-		[() => 'HA', (f) => f.ha],
+	/** A row: its label, its value, and whether it is a cost, where smaller is better
+	 *  (AJU-16). A count of cells of one kind is not better smaller by itself. */
+	type Row = [() => string, (f: Figures) => number | null, boolean];
+	const ROWS = $derived<Row[]>([
+		[m.comparison_area, (f) => f.area, true],
+		[m.comparison_delay, (f) => f.delay, true],
+		[() => 'FA', (f) => f.fa, false],
+		[() => 'HA', (f) => f.ha, false],
 		...(counters
 			? ([
-					[() => '7:3', (f) => f.c73],
-					[() => '15:4', (f) => f.c154]
-				] as [() => string, (f: Figures) => number | null][])
+					[() => '7:3', (f) => f.c73, false],
+					[() => '15:4', (f) => f.c154, false]
+				] as Row[])
 			: []),
-		...(c315
-			? ([[() => '31:5', (f) => f.c315]] as [() => string, (f: Figures) => number | null][])
-			: []),
-		[() => 'AND', (f) => f.andGates],
-		[m.comparison_levels, (f) => f.levels],
-		[m.comparison_cpa_width, (f) => f.cpaWidth],
-		[m.comparison_critical, (f) => f.critical],
-		[m.comparison_area_delay, (f) => f.areaDelay],
-		[m.comparison_area_delay2, (f) => f.areaDelay2]
+		...(c315 ? ([[() => '31:5', (f) => f.c315, false]] as Row[]) : []),
+		[() => 'AND', (f) => f.andGates, false],
+		[m.comparison_levels, (f) => f.levels, true],
+		[m.comparison_cpa_width, (f) => f.cpaWidth, false],
+		[m.comparison_critical, (f) => f.critical, false],
+		[m.comparison_area_delay, (f) => f.areaDelay, true],
+		[m.comparison_area_delay2, (f) => f.areaDelay2, true]
 	]);
 	const show = (v: number | null) => (v === null ? '—' : number.format(v));
+	/** The cells of a row: the value, whether it is the smallest of a cost row, and the
+	 *  difference to the student when asked for and the student's circuit is complete. */
+	function line([, value, cost]: Row) {
+		const values = columns.map((c) => value(c.f));
+		const least = cost
+			? smallest(
+					values,
+					columns.map((c) => c.f.complete)
+				)
+			: values.map(() => false);
+		return values.map((v, i) => ({
+			text: show(v),
+			best: least[i],
+			delta: differences && student.complete && i > 0 ? difference(v, values[0], number) : null
+		}));
+	}
 	const yesNo = (v: boolean | null) =>
 		v === null ? '—' : v ? m.comparison_yes() : m.comparison_no();
 
@@ -171,6 +227,36 @@
 	{#if shown.length === 0}
 		<p class="note" data-testid="comparison-empty">{m.comparison_empty()}</p>
 	{:else}
+		<div class="controls">
+			<fieldset>
+				<legend>{m.comparison_columns()}</legend>
+				{#each solutions as s (s.key)}
+					<label>
+						<input
+							type="checkbox"
+							checked={!hidden.includes(s.key)}
+							onchange={() => toggle(s.key)}
+						/>
+						{s.label}
+					</label>
+				{/each}
+			</fieldset>
+			<div class="order">
+				<label for={`${id}-sort`}>{m.comparison_sort()}</label>
+				<select id={`${id}-sort`} bind:value={sortKey}>
+					{#each SORT_KEYS as k (k)}
+						<option value={k}>{SORT_LABELS[k]()}</option>
+					{/each}
+				</select>
+			</div>
+			<label>
+				<input type="checkbox" bind:checked={differences} />
+				{m.comparison_differences()}
+			</label>
+		</div>
+		{#if differences && !student.complete}
+			<p class="note">{m.comparison_differences_incomplete()}</p>
+		{/if}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="table-wrap" role="region" aria-label={m.comparison_title()} tabindex="0">
 			<table data-testid="comparison-table" aria-labelledby={`${id}-title`}>
@@ -183,11 +269,14 @@
 					</tr>
 				</thead>
 				<tbody>
-					{#each ROWS as [label, value], r (r)}
+					{#each ROWS as row, r (r)}
 						<tr>
-							<th scope="row">{label()}</th>
-							{#each columns as c, i (i)}
-								<td>{show(value(c.f))}</td>
+							<th scope="row">{row[0]()}</th>
+							{#each line(row) as cell, i (i)}
+								<td class:best={cell.best}
+									>{cell.text}{#if cell.delta}<span class="delta">{` (${cell.delta})`}</span
+										>{/if}</td
+								>
 							{/each}
 						</tr>
 					{/each}
@@ -200,6 +289,7 @@
 				</tbody>
 			</table>
 		</div>
+		<p class="note">{m.comparison_best_note()}</p>
 		<p class="note">{m.comparison_pareto_note()}</p>
 		{#if shown.some((s) => s.key === 'dadda')}
 			<p class="note">{m.comparison_dadda_note()}</p>
@@ -264,5 +354,37 @@
 	}
 	td.best {
 		font-weight: 600;
+	}
+	.delta {
+		color: var(--color-muted);
+		font-weight: 400;
+	}
+	.controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+	}
+	fieldset {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-1) var(--space-3);
+		margin: 0;
+		padding: var(--space-1) var(--space-2);
+		border: 1px solid var(--color-border);
+		border-radius: var(--radius);
+	}
+	legend {
+		padding: 0 var(--space-1);
+	}
+	.order {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	select {
+		font: inherit;
+		max-width: 100%;
 	}
 </style>
