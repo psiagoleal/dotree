@@ -316,6 +316,29 @@ fn main() {
     let tb = format!("tb_{DEFAULT_NAME}");
     write_files(dir, "r1_c73_quebrado", &files, (&tb, "falha", 2), &mut list);
 
+    // MT-52: the 31:5 over 31 points of column 0 (8 one-bit variables and 23 of their
+    // products, so all 256 vectors), and the same with its last FA's outputs swapped.
+    let src = "A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH \
+               + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF";
+    let vars: Vec<(char, u32)> = ('A'..='H').map(|v| (v, 1)).collect();
+    let m31 = matrix(src, &vars);
+    let mut r = Reduction::new(&m31);
+    let ids: Vec<usize> = r.points().iter().map(|p| p.id).collect();
+    assert_eq!(ids.len(), 31);
+    r.form_cell(&ids).expect("a 31:5");
+    r.conclude_level().expect("level with cells");
+    let n31 = Netlist::from_reduction(&m31, &r).expect("complete");
+    write(dir, "c315", &m31, &n31, Language::PtBr, "ok", &mut list);
+    let mut files = generate(&m31, &n31, DEFAULT_NAME, Language::PtBr).expect("generate");
+    let f = files
+        .iter_mut()
+        .find(|f| f.name == "counter_31_5.vhd")
+        .expect("counter file");
+    let last = "s => y3, k => y4);";
+    assert!(f.contents.contains(last), "an FA to break");
+    f.contents = f.contents.replace(last, "s => y4, k => y3);");
+    write_files(dir, "c315_quebrado", &files, (&tb, "falha", 2), &mut list);
+
     fs::write(dir.join("casos.txt"), list).expect("write list");
 }
 

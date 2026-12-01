@@ -35,7 +35,7 @@ test('a 7:3 counter by keyboard: one cell adds seven bits, verified and in the V
 	for (const v of SEVEN.slice(0, 6)) await point(page, 0, `${v.toLowerCase()}0`).click();
 	await page.getByRole('button', { name: 'Formar célula' }).click();
 	await expect(page.getByRole('alert')).toHaveText(
-		'Um FA usa 3 pontos; um HA, 2; um contador 7:3, 7; e um contador 15:4, 15. A seleção tem 6.'
+		'Um FA usa 3 pontos; um HA, 2; um contador 7:3, 7; um contador 15:4, 15; e um contador 31:5, 31. A seleção tem 6.'
 	);
 	await page.getByRole('button', { name: 'Limpar seleção' }).click();
 
@@ -86,3 +86,41 @@ for (const scheme of ['light', 'dark'] as const) {
 		expect(serious).toEqual([]);
 	});
 }
+
+test('a 31:5 counter: one cell counts 31 bits, verified, drawn and in the VHDL (MT-52)', async ({
+	page
+}) => {
+	const vars = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('./');
+	await page
+		.getByLabel('Expressão')
+		.fill(
+			'A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF'
+		);
+	for (const v of vars) await page.locator(`input[name="width-${v}"]`).fill('1');
+	await page.getByRole('button', { name: 'Montar a matriz' }).click();
+	const column = page
+		.getByTestId('level-current')
+		.getByRole('group', { name: /2\^0,/ })
+		.getByRole('button');
+	await expect(column).toHaveCount(31);
+	for (const dot of await column.all()) await dot.click();
+	await expect(page.getByText('Seleção: 31')).toBeVisible();
+	await page.getByRole('button', { name: 'Formar célula' }).click();
+	await page.getByRole('button', { name: 'Concluir nível' }).click();
+	await expect(page.getByTestId('complete')).toBeVisible();
+	await expect(page.getByTestId('metrics')).toContainText(/31:5\s*1/);
+	await expect(page.getByTestId('metrics')).toContainText(/Área\s*26\s/);
+	await expect(page.getByTestId('metrics')).toContainText(/Atraso\s*9\s/);
+	await expect(page.locator('svg [data-cell="1"] title')).toHaveText('C315_1');
+
+	await page.getByRole('button', { name: 'Verificar circuito' }).click();
+	await expect(page.getByTestId('verify-result')).toHaveText('256 casos, exaustivo, 0 erros.');
+	await expect(page.locator('pre[data-file="counter_31_5.vhd"]')).toContainText(
+		'entity counter_31_5 is'
+	);
+	await expect(page.locator('pre[data-file="dotree_circuito.vhd"]')).toContainText(
+		'C315_1 : counter_31_5 port map'
+	);
+});

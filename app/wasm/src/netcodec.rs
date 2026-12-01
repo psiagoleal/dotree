@@ -1,7 +1,7 @@
 // Caminho relativo: app/wasm/src/netcodec.rs
 //! JSON form of a [`Netlist`], so the finished circuit can travel to the verification
 //! worker (VER-04), which runs its own copy of this module. Wires are `"i<signal>"`,
-//! `"s<n>"`, `"k<n>"` and `"u<n>_<bit>"` (a counter's bits 2 and 3); coefficients travel as strings, since they may not fit a JS number.
+//! `"s<n>"`, `"k<n>"` and `"u<n>_<bit>"` (a counter's bits 2 and up); coefficients travel as strings, since they may not fit a JS number.
 
 use dotree_core::expr::{self, Monomial};
 use dotree_core::matrix::{Factor, Signal};
@@ -48,6 +48,7 @@ fn kind_code(k: CellKind) -> &'static str {
         CellKind::Ha => "ha",
         CellKind::C73 => "c73",
         CellKind::C154 => "c154",
+        CellKind::C315 => "c315",
     }
 }
 
@@ -123,10 +124,16 @@ pub fn decode(json: &str) -> Result<Netlist, String> {
         .cells
         .iter()
         .map(|c| {
-            let kind = [CellKind::Fa, CellKind::Ha, CellKind::C73, CellKind::C154]
-                .into_iter()
-                .find(|&k| kind_code(k) == c.kind)
-                .ok_or_else(|| format!("bad cell kind {:?}", c.kind))?;
+            let kind = [
+                CellKind::Fa,
+                CellKind::Ha,
+                CellKind::C73,
+                CellKind::C154,
+                CellKind::C315,
+            ]
+            .into_iter()
+            .find(|&k| kind_code(k) == c.kind)
+            .ok_or_else(|| format!("bad cell kind {:?}", c.kind))?;
             Ok(NetCell {
                 number: c.number,
                 kind,
@@ -207,7 +214,7 @@ fn check(n: &Netlist) -> Result<(), String> {
     let known = |w: Wire, before: usize| match w {
         Wire::Input(i) => i < n.signals.len(),
         Wire::Sum(c) | Wire::Carry(c) => c >= 1 && c < before,
-        // Bit 2 or 3 of a counter that keeps it.
+        // Bit 2 and up of a counter that keeps it.
         Wire::Upper(c, bit) => c >= 1 && c < before && bit >= 2 && bit - 2 < n.cells[c - 1].upper,
     };
     for (i, c) in n.cells.iter().enumerate() {
@@ -303,6 +310,31 @@ mod tests {
         assert_eq!(v["cells"][0]["kind"], "c73");
         assert_eq!(v["result"][2], "u1_2");
         assert_eq!(decode(&v.to_string()).unwrap(), n);
+    }
+
+    #[test]
+    fn a_31_5_travels_with_its_bit_4() {
+        // MT-52: 31 points in column 0, from eight one-bit variables and 23 products.
+        let widths: BTreeMap<char, u32> = ('A'..='H').map(|v| (v, 1)).collect();
+        let a = expr::analyze(
+            "A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH \
+             + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF",
+            &widths,
+        )
+        .unwrap();
+        let m = DotMatrix::build(&a).unwrap();
+        let mut r = dotree_core::reduce::Reduction::new(&m);
+        let ids: Vec<usize> = r.points().iter().map(|p| p.id).collect();
+        r.form_cell(&ids).unwrap();
+        r.conclude_level().unwrap();
+        let n = Netlist::from_reduction(&m, &r).unwrap();
+        let v = encode(&n);
+        assert_eq!(v["cells"][0]["kind"], "c315");
+        assert_eq!(v["result"][4], "u1_4");
+        assert_eq!(decode(&v.to_string()).unwrap(), n);
+        let mut w = v.clone();
+        w["cells"][0]["kind"] = "c154".into();
+        assert!(decode(&w.to_string()).is_err(), "31 inputs are not a 15:4");
     }
 
     #[test]

@@ -7,7 +7,7 @@ import { m } from '#lib/paraglide/messages.js';
 /** 'auto' shows only the optimizer's options; a preference adds its circuit. */
 export type PreferenceChoice = Preference | 'auto';
 
-export const CHOICES: PreferenceChoice[] = ['auto', 'faHa', 'upTo73', 'upTo154'];
+export const CHOICES: PreferenceChoice[] = ['auto', 'faHa', 'upTo73', 'upTo154', 'upTo315'];
 
 /** The choice in the selector. */
 export function choiceLabel(c: PreferenceChoice): string {
@@ -20,6 +20,8 @@ export function choiceLabel(c: PreferenceChoice): string {
 			return m.optimizer_preference_upTo73();
 		case 'upTo154':
 			return m.optimizer_preference_upTo154();
+		case 'upTo315':
+			return m.optimizer_preference_upTo315();
 	}
 }
 
@@ -32,6 +34,8 @@ export function preferenceName(p: Preference): string {
 			return m.optimizer_preference_name_upTo73();
 		case 'upTo154':
 			return m.optimizer_preference_name_upTo154();
+		case 'upTo315':
+			return m.optimizer_preference_name_upTo315();
 	}
 }
 

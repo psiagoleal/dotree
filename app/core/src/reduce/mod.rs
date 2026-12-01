@@ -53,6 +53,10 @@ pub struct Costs {
     pub c154_area: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub c154_delay: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub c315_area: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub c315_delay: Option<u32>,
 }
 
 impl Default for Costs {
@@ -66,6 +70,8 @@ impl Default for Costs {
             c73_delay: None,
             c154_area: None,
             c154_delay: None,
+            c315_area: None,
+            c315_delay: None,
         }
     }
 }
@@ -87,6 +93,8 @@ impl Costs {
                     self.c73_delay,
                     self.c154_area,
                     self.c154_delay,
+                    self.c315_area,
+                    self.c315_delay,
                 ]
                 .into_iter()
                 .flatten(),
@@ -94,24 +102,27 @@ impl Costs {
             .all(|v| (Costs::MIN..=Costs::MAX).contains(&v))
     }
 
-    /// Area of a cell. A 7:3 is 4 FA and a 15:4 is 11 FA unless given its own (ADR 0005).
+    /// Area of a cell. A 7:3 is 4 FA, a 15:4 is 11 FA and a 31:5 is 26 FA unless given its
+    /// own (ADR 0005).
     pub fn area(&self, kind: CellKind) -> u32 {
         match kind {
             CellKind::Fa => self.fa_area,
             CellKind::Ha => self.ha_area,
             CellKind::C73 => self.c73_area.unwrap_or(4 * self.fa_area),
             CellKind::C154 => self.c154_area.unwrap_or(11 * self.fa_area),
+            CellKind::C315 => self.c315_area.unwrap_or(26 * self.fa_area),
         }
     }
 
     /// Delay of a cell, the same for all its outputs. The internal network of a 7:3 is 3 FA
-    /// deep and that of a 15:4 is 5 FA deep (ADR 0005).
+    /// deep, that of a 15:4 is 5 FA deep and that of a 31:5 is 9 FA deep (ADR 0005).
     pub fn delay(&self, kind: CellKind) -> Time {
         Time(match kind {
             CellKind::Fa => self.fa_delay,
             CellKind::Ha => self.ha_delay,
             CellKind::C73 => self.c73_delay.unwrap_or(3 * self.fa_delay),
             CellKind::C154 => self.c154_delay.unwrap_or(5 * self.fa_delay),
+            CellKind::C315 => self.c315_delay.unwrap_or(9 * self.fa_delay),
         })
     }
 }
@@ -127,7 +138,7 @@ pub enum Origin {
     Sum { cell: usize },
     /// Carry output of cell `cell`.
     Carry { cell: usize },
-    /// Output of weight `2^bit` of counter `cell`, `bit` 2 or 3 (ADR 0005).
+    /// Output of weight `2^bit` of counter `cell`, `bit` 2 to 4 (ADR 0005).
     Upper { cell: usize, bit: u8 },
 }
 
@@ -147,6 +158,8 @@ pub enum CellKind {
     C73,
     /// One-column counter, 15 inputs and 4 outputs.
     C154,
+    /// One-column counter, 31 inputs and 5 outputs (MT-52).
+    C315,
 }
 
 impl CellKind {
@@ -157,6 +170,7 @@ impl CellKind {
             3 => Some(CellKind::Fa),
             7 => Some(CellKind::C73),
             15 => Some(CellKind::C154),
+            31 => Some(CellKind::C315),
             _ => None,
         }
     }
@@ -167,17 +181,19 @@ impl CellKind {
             CellKind::Fa => 3,
             CellKind::C73 => 7,
             CellKind::C154 => 15,
+            CellKind::C315 => 31,
         }
     }
 
     /// Name of cell `n` in the diagram, the tables and the VHDL: `FA3`, `HA3`, `C73_3`,
-    /// `C154_3` (spec 05).
+    /// `C154_3`, `C315_3` (spec 05).
     pub fn instance(self, n: usize) -> String {
         match self {
             CellKind::Fa => format!("FA{n}"),
             CellKind::Ha => format!("HA{n}"),
             CellKind::C73 => format!("C73_{n}"),
             CellKind::C154 => format!("C154_{n}"),
+            CellKind::C315 => format!("C315_{n}"),
         }
     }
 
@@ -187,6 +203,7 @@ impl CellKind {
             CellKind::Fa | CellKind::Ha => 2,
             CellKind::C73 => 3,
             CellKind::C154 => 4,
+            CellKind::C315 => 5,
         }
     }
 }
@@ -248,6 +265,7 @@ pub struct Metrics {
     pub ha: usize,
     pub c73: usize,
     pub c154: usize,
+    pub c315: usize,
     pub and_gates: usize,
     /// Area of the FA and HA in hundredths of `A_FA`, under the reduction's costs.
     pub area: u32,
@@ -434,7 +452,7 @@ impl Reduction {
         }
     }
 
-    /// Forms an FA (3 points), an HA (2), a 7:3 counter (7) or a 15:4 counter (15) over the
+    /// Forms an FA (3 points), an HA (2) or a 7:3, 15:4 or 31:5 counter (7, 15, 31) over the
     /// current level (CMP-01, CMP-02, CMP-18).
     pub fn form_cell(&mut self, selection: &[PointId]) -> Result<CellKind, Rejection> {
         let kind = CellKind::with_inputs(selection.len()).ok_or(Rejection::WrongCount {
@@ -504,7 +522,7 @@ impl Reduction {
             } else {
                 None // always 0: the total never reaches 2^W (CMP-09)
             };
-            // A counter's bits 2 and 3, dropped like the carry at or beyond W (ADR 0005).
+            // A counter's bits 2 and up, dropped like the carry at or beyond W (ADR 0005).
             let upper: Vec<PointId> = (2..pc.kind.outputs())
                 .filter(|&bit| pc.column + bit < self.output_width)
                 .map(|bit| {
@@ -706,13 +724,14 @@ impl Reduction {
             .iter()
             .flat_map(|l| l.cells.iter().map(|c| c.kind))
             .chain(self.pending().iter().map(|c| c.kind));
-        let (mut fa, mut ha, mut c73, mut c154, mut area) = (0, 0, 0, 0, 0);
+        let (mut fa, mut ha, mut c73, mut c154, mut c315, mut area) = (0, 0, 0, 0, 0, 0);
         for k in kinds {
             match k {
                 CellKind::Fa => fa += 1,
                 CellKind::Ha => ha += 1,
                 CellKind::C73 => c73 += 1,
                 CellKind::C154 => c154 += 1,
+                CellKind::C315 => c315 += 1,
             }
             area += self.costs.area(k);
         }
@@ -728,6 +747,7 @@ impl Reduction {
             ha,
             c73,
             c154,
+            c315,
             and_gates: self.and_gates,
             area,
             delay,
@@ -886,7 +906,7 @@ fn recost(st: &mut State, costs: Costs) {
 }
 
 /// Canonical order of points (spec 02): readiness, then inputs before outputs; inputs by
-/// generation order, outputs by cell number and then by bit: sum, carry, bits 2 and 3.
+/// generation order, outputs by cell number and then by bit: sum, carry, bits 2 and up.
 pub fn canonical(a: &Point, b: &Point) -> Ordering {
     fn key(p: &Point) -> (Time, u8, usize, u8) {
         match p.origin {

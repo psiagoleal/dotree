@@ -310,6 +310,63 @@ fn aju15_every_preference_has_a_circuit_on_r1_and_on_a_profile() {
     }
 }
 
+/// 31 points in column 0 (8 one-bit variables and 23 of their products): W = 5.
+fn thirty_one() -> DotMatrix {
+    let names: Vec<(char, u32)> = "ABCDEFGH".chars().map(|c| (c, 1)).collect();
+    matrix(
+        "A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH \
+         + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF",
+        &names,
+    )
+}
+
+/// A 31:5 for 14 A_FA and 4 T_FA, cheaper and faster than its network of 26 FA, 9 deep.
+fn cheap_31_5() -> Costs {
+    Costs {
+        c315_area: Some(1400),
+        c315_delay: Some(400),
+        ..Costs::default()
+    }
+}
+
+#[test]
+fn mt52_a_31_5_only_when_cheaper_than_its_network() {
+    let m = thirty_one();
+    // Under the default costs a 31:5 is its network: left out of the search.
+    let o = optimize(&m, None, Costs::default());
+    check(&m, None, Costs::default(), &o.circuits);
+    assert!(o.circuits.iter().all(|r| r.metrics().c315 == 0));
+    // A cheap one: the whole column in one cell, alone on the front.
+    let o = optimize(&m, None, cheap_31_5());
+    check(&m, None, cheap_31_5(), &o.circuits);
+    let points: Vec<(u32, u32)> = o.circuits.iter().map(point).collect();
+    assert_eq!(points, [(1400, 400)], "{:?}", o.mode);
+    assert_eq!(o.circuits[0].metrics().c315, 1);
+}
+
+#[test]
+fn mt52_up_to_the_31_5_forms_it_on_a_column_of_31_from_level_0() {
+    let m = thirty_one();
+    let (r, dominated) = preferred(&m, None, Costs::default(), Preference::UpTo315);
+    assert_eq!(
+        r.levels().len(),
+        1,
+        "one level, every output in its own column"
+    );
+    assert_eq!(r.levels()[0].cells[0].kind, CellKind::C315);
+    assert_eq!(point(&r), (2600, 900));
+    assert!(
+        dominated,
+        "its network of FA is no faster, and FA and HA do better"
+    );
+    let (r, _) = preferred(&m, None, Costs::default(), Preference::UpTo154);
+    assert_eq!((r.metrics().c315, r.metrics().c154), (0, 2));
+    let (_, dominated) = preferred(&m, None, cheap_31_5(), Preference::UpTo315);
+    assert!(!dominated);
+    assert!(Preference::UpTo315.allows(CellKind::C315));
+    assert!(!Preference::UpTo154.allows(CellKind::C315));
+}
+
 proptest! {
     #![proptest_config(ProptestConfig { cases: 24, .. ProptestConfig::default() })]
 

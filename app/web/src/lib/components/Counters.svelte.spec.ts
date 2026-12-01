@@ -1,6 +1,6 @@
 // Caminho relativo: app/web/src/lib/components/Counters.svelte.spec.ts
-// CMP-20 (MT-32b, ADR 0005): the 7:3 and 15:4 counters in the compression panel, driving the
-// real core with R1, whose column 2^1 has exactly 7 points.
+// CMP-20 (MT-32b, MT-52, ADR 0005): the 7:3, 15:4 and 31:5 counters in the compression panel,
+// driving the real core with R1, whose column 2^1 has exactly 7 points, and with 31 points.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
@@ -65,7 +65,7 @@ describe('counters in the compression (CMP-20)', () => {
 		await expect.element(heights.getByRole('columnheader', { name: '7:3' })).toBeVisible();
 		const table = page.getByTestId('wiring-table');
 		await expect.element(table.getByRole('columnheader', { name: 'Entradas' })).toBeVisible();
-		await expect.element(table.getByRole('columnheader', { name: 'Bits 2 e 3' })).toBeVisible();
+		await expect.element(table.getByRole('columnheader', { name: 'Bits 2 a 4' })).toBeVisible();
 		await expect
 			.element(table.getByRole('row', { name: /C73_1/ }))
 			.toHaveTextContent('a0_b1, a1_b0, c0_d1, c1_d0, e1, e0, f0');
@@ -100,5 +100,52 @@ describe('counters in the compression (CMP-20)', () => {
 		await expect
 			.element(page.getByRole('alert'))
 			.toHaveTextContent('Use números de 0,01 a 100, com até duas casas decimais: Atraso do 15:4.');
+	});
+
+	it('thirty-one points of a column form a 31:5, with its column and its own cost (MT-52)', async () => {
+		const widths = Object.fromEntries([...'ABCDEFGH'].map((v) => [v, 1]));
+		render(Compression, {
+			session: core.openSession(
+				'A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH' +
+					' + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF',
+				widths
+			),
+			view: 'dots',
+			outputWidth: 5,
+			vMax: '31',
+			widthRevealed: false
+		});
+		const column = page
+			.getByTestId('level-current')
+			.getByRole('group', { name: /2\^0,/ })
+			.getByRole('button');
+		const dots = column.elements();
+		expect(dots).toHaveLength(31);
+		for (const d of dots) (d as HTMLElement).click();
+		await expect.element(page.getByText('Seleção: 31')).toBeVisible();
+		await page.getByRole('button', { name: 'Formar célula' }).click();
+		await expect.element(page.getByText('contador 31:5 formado.')).toBeInTheDocument();
+		await page.getByRole('button', { name: 'Concluir nível' }).click();
+		await expect
+			.element(page.getByTestId('level-0').getByRole('group', { name: 'contador 31:5, célula 1' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByTestId('wiring-table').getByRole('row', { name: /C315_1/ }))
+			.toHaveTextContent('k1_2 → R(2), k1_3 → R(3), k1_4 → R(4)');
+		const metrics = page.getByTestId('metrics');
+		await expect.element(metrics).toHaveTextContent(/31:5\s*1/);
+		await expect.element(metrics).toHaveTextContent(/Área\s*26\s/);
+		await expect.element(metrics).toHaveTextContent(/Atraso\s*9\s/);
+		const heights = page.getByTestId('height-table');
+		await expect.element(heights.getByRole('columnheader', { name: '31:5' })).toBeVisible();
+		await page.getByTestId('costs-summary').click();
+		const area = page.getByRole('textbox', { name: 'Área do 31:5', exact: true });
+		await expect.element(area).toHaveAttribute('placeholder', 'rede: 26');
+		await area.fill('14');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		await expect.element(metrics).toHaveTextContent(/Área\s*14\s/);
+		await expect
+			.element(page.getByTestId('costs-summary'))
+			.toHaveTextContent('31:5: área 14, atraso 9');
 	});
 });

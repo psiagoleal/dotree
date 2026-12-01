@@ -38,6 +38,7 @@ fn row(level: usize, kind: RowKind, msb_first: &[u32], fa: usize, ha: usize) -> 
         ha,
         c73: 0,
         c154: 0,
+        c315: 0,
     }
 }
 

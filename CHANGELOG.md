@@ -16,6 +16,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   dominado", entra na comparação e, com a etapa 2, mostra os níveis e pode substituir o
   circuito num passo de desfazer. Com os custos padrão o 15:4 custa a rede de 11 FA e só
   empata ou perde, e a marca mostra isso (AJU-15, MT-50).
+- **Contador 31:5:** 31 pontos de uma coluna formam um contador 31:5, com a contagem em 5
+  bits (`s<n>`, `k<n>`, `k<n>_2` a `k<n>_4`). O custo padrão é o da rede do VHDL, dois
+  15:4 e uma soma de 4 bits em *ripple* com a 31ª entrada como vem-um: 26 $A_{FA}$ e 9
+  $T_{FA}$, trocável nos custos das células. Entra nas métricas, nas tabelas (a coluna
+  31:5 só aparece quando há um), na comparação, no diagrama, no arquivo (`c315`), no VHDL
+  (`counter_31_5`, conferido no GHDL) e no otimizador, que ganha a preferência "até o
+  31:5" e só o usa sozinho quando ele custa menos que a rede (CMP-20, VHD-11, AJU-14,
+  AJU-15, ADR 0005, MT-52).
 
 ### Corrigido
 - **O otimizador deixava de fora contadores baratos.** As regras da heurística só usavam

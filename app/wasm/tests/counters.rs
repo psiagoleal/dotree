@@ -42,7 +42,7 @@ fn seven_points_form_a_7_3_counter() {
     let v = json(&s.snapshot());
     assert_eq!(
         v["metrics"],
-        json!({"fa": 0, "ha": 0, "c73": 1, "c154": 0, "andGates": 0, "area": 400, "delay": 300})
+        json!({"fa": 0, "ha": 0, "c73": 1, "c154": 0, "c315": 0, "andGates": 0, "area": 400, "delay": 300})
     );
     let cell = &v["levels"][0]["cells"][0];
     assert_eq!(cell["kind"], "c73");
@@ -105,4 +105,53 @@ fn counters_take_costs_of_their_own() {
     assert!(s.set_costs(r#"{"faArea":120,"faDelay":100,"haArea":50,"haDelay":50}"#));
     assert_eq!(json(&s.snapshot())["metrics"]["area"], 480);
     assert!(!s.set_costs(r#"{"faArea":100,"faDelay":100,"haArea":50,"haDelay":50,"c154Area":0}"#));
+}
+
+// ---------------------------------------------------------------- 31:5 (MT-52)
+
+/// 31 points in column 0: eight one-bit variables and 23 of their products.
+fn thirty_one() -> Session {
+    Session::open(
+        "A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH \
+         + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF",
+        r#"{"A":1,"B":1,"C":1,"D":1,"E":1,"F":1,"G":1,"H":1}"#,
+    )
+    .expect("opens")
+}
+
+#[test]
+fn mt52_thirty_one_points_form_a_31_5_through_the_bridge() {
+    let mut s = thirty_one();
+    let out = json(&s.form_cell(&all_points(&s)));
+    assert_eq!(out, json!({"ok": true, "kind": "c315"}));
+    s.conclude_level();
+    let v = json(&s.snapshot());
+    assert_eq!(
+        v["metrics"],
+        json!({"fa": 0, "ha": 0, "c73": 0, "c154": 0, "c315": 1, "andGates": 23,
+               "area": 2600, "delay": 900})
+    );
+    let signals: Vec<&str> = v["current"]["points"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["signal"].as_str().unwrap())
+        .collect();
+    assert_eq!(signals, ["s1", "k1", "k1_2", "k1_3", "k1_4"]);
+    let rows = json(&s.wiring_table());
+    assert_eq!(rows[0]["cell"], "C315_1");
+    assert_eq!(rows[0]["upper"].as_array().unwrap().len(), 3);
+    assert_eq!(json(&s.height_table())[0]["c315"], 1);
+    let back = Session::restore(&s.exercise()).expect("opens");
+    assert_eq!(
+        json(&back.snapshot())["levels"],
+        json(&s.snapshot())["levels"]
+    );
+    let costs =
+        r#"{"faArea":100,"faDelay":100,"haArea":50,"haDelay":50,"c315Area":1400,"c315Delay":400}"#;
+    assert!(s.set_costs(costs));
+    assert_eq!(json(&s.costs()), json(costs));
+    let m = &json(&s.snapshot())["metrics"];
+    assert_eq!((&m["area"], &m["delay"]), (&json!(1400), &json!(400)));
+    assert!(!s.set_costs(r#"{"faArea":100,"faDelay":100,"haArea":50,"haDelay":50,"c315Delay":0}"#));
 }

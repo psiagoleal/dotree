@@ -15,8 +15,9 @@ sintetizador (Quartus) o circuito montado à mão com o que a ferramenta escolhe
 |---|---|
 | `full_adder.vhd` | Entidade `full_adder` (x, y, z → s, k) |
 | `half_adder.vhd` | Entidade `half_adder` (x, y → s, k), só quando o circuito tem HA |
-| `counter_7_3.vhd` | Entidade `counter_7_3` (x0…x6 → y0, y1, y2) com 4 `full_adder`, quando o circuito tem 7:3 ou 15:4 |
-| `counter_15_4.vhd` | Entidade `counter_15_4` (x0…x14 → y0…y3) com 2 `counter_7_3` e 3 `full_adder`, quando o circuito tem 15:4 |
+| `counter_7_3.vhd` | Entidade `counter_7_3` (x0…x6 → y0, y1, y2) com 4 `full_adder`, quando o circuito tem 7:3, 15:4 ou 31:5 |
+| `counter_15_4.vhd` | Entidade `counter_15_4` (x0…x14 → y0…y3) com 2 `counter_7_3` e 3 `full_adder`, quando o circuito tem 15:4 ou 31:5 |
+| `counter_31_5.vhd` | Entidade `counter_31_5` (x0…x30 → y0…y4) com 2 `counter_15_4` e 4 `full_adder` em série, a 31ª entrada como vem-um, quando o circuito tem 31:5 |
 | `<nome>.vhd` | Topo estrutural: portas AND, uma instância por célula, com os identificadores de `05-diagrama.md` |
 | `<nome>_comportamental.vhd` | Entidade `<nome>_comportamental`: as mesmas portas do topo e a expressão em `numeric_std`, sem células |
 | `tb_<nome>.vhd` | Testbench que percorre os vetores de `04-verificacao.md` e compara as duas versões com a expressão |
@@ -86,11 +87,14 @@ válido.
 
 - **VHD-11** — QUANDO o circuito tiver contadores (CMP-20), o sistema DEVE gerar a
   entidade de cada tipo usado, montada com `full_adder` pela rede da ADR 0005, e instanciar
-  cada contador como `C73_<n>` ou `C154_<n>`, com as saídas descartadas em `open`.
+  cada contador como `C73_<n>`, `C154_<n>` ou `C315_<n>`, com as saídas descartadas em
+  `open`.
   *Prova:* testes do núcleo (arquivos e ordem, instância, `open`, nomes reservados, mesmos
   identificadores do diagrama, cabeçalho com custos); em CI, o GHDL simula o 7:3 isolado
-  (128 casos), o 15:4 isolado (32 768) e R1 com um 7:3 (16 384), e acusa o 7:3 estragado
-  de propósito (as saídas do último FA trocadas).
+  (128 casos), o 15:4 isolado (32 768), R1 com um 7:3 (16 384) e um 31:5 sobre 31 pontos
+  de oito variáveis de 1 bit (256), e acusa o 7:3 e o 31:5 estragados de propósito (as
+  saídas do último FA trocadas). O 31:5 não tem como ser conferido isolado em todas as
+  $2^{31}$ entradas; o 15:4 de que ele é feito é, e os 256 vetores chegam à contagem 31.
 
 ## Compatibilidade com ferramentas
 

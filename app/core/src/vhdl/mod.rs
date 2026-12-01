@@ -2,7 +2,7 @@
 //! Structural VHDL-93 template of the circuit (spec 06; MT-10).
 //!
 //! Generates `full_adder.vhd`, `half_adder.vhd` (only when there are HAs), the counters
-//! `counter_7_3.vhd` and `counter_15_4.vhd` (only when used, ADR 0005), the structural
+//! `counter_7_3.vhd`, `counter_15_4.vhd` and `counter_31_5.vhd` (only when used, ADR 0005), the structural
 //! top, a behavioral twin with the same ports (`<name>_comportamental`, MT-21) and an
 //! exhaustive (or sampled) testbench that checks both. Identifiers are those of the diagram and
 //! the wiring table (spec 05). Comments and testbench messages follow the interface language:
@@ -101,9 +101,10 @@ pub fn generate(
     let used = |k: CellKind| netlist.cells.iter().any(|c| c.kind == k);
     let parts = Parts {
         ha: used(CellKind::Ha),
-        // The 15:4 is built of two 7:3.
-        c73: used(CellKind::C73) || used(CellKind::C154),
-        c154: used(CellKind::C154),
+        // The 31:5 is built of two 15:4, and the 15:4 of two 7:3.
+        c73: used(CellKind::C73) || used(CellKind::C154) || used(CellKind::C315),
+        c154: used(CellKind::C154) || used(CellKind::C315),
+        c315: used(CellKind::C315),
     };
     let mut files = vec![VhdlFile {
         name: "full_adder.vhd".into(),
@@ -125,6 +126,12 @@ pub fn generate(
         files.push(VhdlFile {
             name: "counter_15_4.vhd".into(),
             contents: g.counter_15_4(),
+        });
+    }
+    if parts.c315 {
+        files.push(VhdlFile {
+            name: "counter_31_5.vhd".into(),
+            contents: g.counter_31_5(),
         });
     }
     files.push(VhdlFile {
@@ -286,6 +293,7 @@ fn is_valid_name(name: &str, n: &Netlist) -> bool {
         "half_adder",
         "counter_7_3",
         "counter_15_4",
+        "counter_31_5",
         "dut",
         "seg7",
         "sw",
@@ -315,16 +323,35 @@ fn is_valid_name(name: &str, n: &Netlist) -> bool {
     !RESERVED.contains(&lower.as_str()) && !taken.contains(&lower)
 }
 
+/// The counters, in the order of the metrics line and the costs line of the header.
+const COUNTERS: [(CellKind, &str); 3] = [
+    (CellKind::C73, "7:3"),
+    (CellKind::C154, "15:4"),
+    (CellKind::C315, "31:5"),
+];
+
 /// Components the top declares besides `full_adder`.
 #[derive(Debug, Clone, Copy)]
 struct Parts {
     ha: bool,
     c73: bool,
     c154: bool,
+    c315: bool,
 }
 
 const FA_COMPONENT: &str = "    component full_adder is\n        port (x, y, z : in std_logic; s, k : out std_logic);\n    end component full_adder;\n";
 const C73_COMPONENT: &str = "    component counter_7_3 is\n        port (x0, x1, x2, x3, x4, x5, x6 : in std_logic; y0, y1, y2 : out std_logic);\n    end component counter_7_3;\n";
+
+/// Declaration of a counter `counter_<m>_<n>` with ports `x0`…`x<m-1>` and `y0`…`y<n-1>`.
+fn counter_component(m: usize, n: usize) -> String {
+    let xs: Vec<String> = (0..m).map(|i| format!("x{i}")).collect();
+    let ys: Vec<String> = (0..n).map(|i| format!("y{i}")).collect();
+    format!(
+        "    component counter_{m}_{n} is\n        port ({} : in std_logic; {} : out std_logic);\n    end component counter_{m}_{n};\n",
+        xs.join(", "),
+        ys.join(", ")
+    )
+}
 
 struct Gen<'a> {
     m: &'a DotMatrix,
@@ -430,6 +457,51 @@ impl Gen<'_> {
             "    FA1 : full_adder port map (x => a0, y => b0, z => x14, s => y0, k => c1);\n\
              \x20   FA2 : full_adder port map (x => a1, y => b1, z => c1, s => y1, k => c2);\n\
              \x20   FA3 : full_adder port map (x => a2, y => b2, z => c2, s => y2, k => y3);\n\
+             end architecture structural;\n",
+        );
+        o
+    }
+
+    /// The 31:5 counter of ADR 0005: two 15:4 over thirty inputs, then a 4-bit ripple
+    /// adder of their counts with the 31st input as the incoming carry. 26 FA, 9 deep.
+    fn counter_31_5(&self) -> String {
+        let mut o = format!(
+            "-- counter_31_5 - {}\n-- {}\n",
+            self.t(
+                "contador 31:5: y4 y3 y2 y1 y0 = numero de entradas x em 1",
+                "31:5 counter: y4 y3 y2 y1 y0 = number of inputs x at 1"
+            ),
+            self.t(
+                "2 counter_15_4 e 4 full_adder em serie (ADR 0005 do dotree)",
+                "2 counter_15_4 and 4 full_adder in series (dotree ADR 0005)"
+            )
+        );
+        let xs: Vec<String> = (0..31).map(|i| format!("x{i}")).collect();
+        let _ = write!(
+            o,
+            "library ieee;\nuse ieee.std_logic_1164.all;\nuse work.all;\n\n\
+             entity counter_31_5 is\n    port (\n        {} : in  std_logic;\n        y0, y1, y2, y3, y4 : out std_logic\n    );\nend counter_31_5;\n\n\
+             architecture structural of counter_31_5 is\n",
+            xs.join(", ")
+        );
+        o.push_str(FA_COMPONENT);
+        o.push_str(&counter_component(15, 4));
+        o.push_str("    signal a0, a1, a2, a3, b0, b1, b2, b3, c1, c2, c3 : std_logic;\nbegin\n");
+        for (label, from, out) in [("CA", 0, "a"), ("CB", 15, "b")] {
+            let ins: Vec<String> = (0..15).map(|i| format!("x{i} => x{}", from + i)).collect();
+            let outs: Vec<String> = (0..4).map(|i| format!("y{i} => {out}{i}")).collect();
+            let _ = writeln!(
+                o,
+                "    {label} : counter_15_4 port map ({}, {});",
+                ins.join(", "),
+                outs.join(", ")
+            );
+        }
+        o.push_str(
+            "    FA1 : full_adder port map (x => a0, y => b0, z => x30, s => y0, k => c1);\n\
+             \x20   FA2 : full_adder port map (x => a1, y => b1, z => c1, s => y1, k => c2);\n\
+             \x20   FA3 : full_adder port map (x => a2, y => b2, z => c2, s => y2, k => c3);\n\
+             \x20   FA4 : full_adder port map (x => a3, y => b3, z => c3, s => y3, k => y4);\n\
              end architecture structural;\n",
         );
         o
@@ -564,7 +636,7 @@ impl Gen<'_> {
         let mut o = String::new();
         let (fa, ha) = n.cell_counts();
         // Counters are listed only when used, so headers without them do not change.
-        let counters: String = [(CellKind::C73, "7:3"), (CellKind::C154, "15:4")]
+        let counters: String = COUNTERS
             .into_iter()
             .filter(|&(k, _)| n.count(k) > 0)
             .map(|(k, name)| format!(", {} {name}", n.count(k)))
@@ -628,7 +700,7 @@ impl Gen<'_> {
                 self.hundredths(c.ha_area),
                 self.hundredths(c.ha_delay),
             );
-            for (k, name) in [(CellKind::C73, "7:3"), (CellKind::C154, "15:4")] {
+            for (k, name) in COUNTERS {
                 if n.count(k) > 0 {
                     let _ = write!(
                         line,
@@ -656,13 +728,12 @@ impl Gen<'_> {
         if n.count(CellKind::C73) > 0 {
             o.push_str(C73_COMPONENT);
         }
-        if parts.c154 {
-            let xs: Vec<String> = (0..15).map(|i| format!("x{i}")).collect();
-            let _ = writeln!(
-                o,
-                "    component counter_15_4 is\n        port ({} : in std_logic; y0, y1, y2, y3 : out std_logic);\n    end component counter_15_4;",
-                xs.join(", ")
-            );
+        // The top declares only what it instantiates.
+        if n.count(CellKind::C154) > 0 {
+            o.push_str(&counter_component(15, 4));
+        }
+        if parts.c315 {
+            o.push_str(&counter_component(31, 5));
         }
         let _ = writeln!(
             o,
@@ -731,6 +802,7 @@ impl Gen<'_> {
                 CellKind::Ha => ("half_adder", names(&["x", "y"]), names(&["s", "k"])),
                 CellKind::C73 => ("counter_7_3", numbered("x", 7), numbered("y", 3)),
                 CellKind::C154 => ("counter_15_4", numbered("x", 15), numbered("y", 4)),
+                CellKind::C315 => ("counter_31_5", numbered("x", 31), numbered("y", 5)),
             };
             let mut map: Vec<String> = ins
                 .iter()

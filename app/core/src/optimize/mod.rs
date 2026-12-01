@@ -60,17 +60,25 @@ pub enum Preference {
     UpTo73,
     /// Up to the 15:4.
     UpTo154,
+    /// Up to the 31:5 (MT-52).
+    UpTo315,
 }
 
 impl Preference {
-    pub const ALL: [Preference; 3] = [Preference::FaHa, Preference::UpTo73, Preference::UpTo154];
+    pub const ALL: [Preference; 4] = [
+        Preference::FaHa,
+        Preference::UpTo73,
+        Preference::UpTo154,
+        Preference::UpTo315,
+    ];
 
     /// The kinds of [`KINDS`] it allows.
-    fn kinds(self) -> [bool; 4] {
+    fn kinds(self) -> Kinds {
         match self {
-            Preference::FaHa => [false, false, true, true],
-            Preference::UpTo73 => [false, true, true, true],
-            Preference::UpTo154 => [true, true, true, true],
+            Preference::FaHa => [false, false, false, true, true],
+            Preference::UpTo73 => [false, false, true, true, true],
+            Preference::UpTo154 => [false, true, true, true, true],
+            Preference::UpTo315 => [true; KIND_COUNT],
         }
     }
 
@@ -99,12 +107,27 @@ pub fn dominates(a: &Reduction, b: &Reduction) -> bool {
 }
 
 /// Cell kinds in the order they take the earliest points of a column.
-const KINDS: [CellKind; 4] = [CellKind::C154, CellKind::C73, CellKind::Fa, CellKind::Ha];
+const KINDS: [CellKind; KIND_COUNT] = [
+    CellKind::C315,
+    CellKind::C154,
+    CellKind::C73,
+    CellKind::Fa,
+    CellKind::Ha,
+];
+const KIND_COUNT: usize = 5;
+/// Indexes into [`KINDS`].
+const C315: usize = 0;
+const C154: usize = 1;
+const C73: usize = 2;
+const FA: usize = 3;
+const HA: usize = 4;
+/// Which kinds of [`KINDS`] are tried.
+type Kinds = [bool; KIND_COUNT];
 
 /// Readiness times (hundredths of `T_FA`) of the points of each column, ascending.
 type State = Vec<Vec<u32>>;
 /// Cells of each kind of [`KINDS`] per column on one level.
-type Choice = Vec<[u32; 4]>;
+type Choice = Vec<[u32; KIND_COUNT]>;
 
 /// A circuit in the model: its levels and whether the CPA closes it.
 #[derive(Debug, Clone, Default)]
@@ -204,13 +227,15 @@ pub fn optimize(matrix: &DotMatrix, profile: Option<&Profile>, costs: Costs) -> 
 }
 
 /// The kinds worth trying. A 7:3 costs, by default, what its network of 4 FA costs, and is
-/// no faster than it (3 FA deep); likewise a 15:4 and its 11 FA, 5 deep (ADR 0005). Such a
-/// counter is left out, which keeps the search small; a cheaper one is tried.
-fn useful_kinds(costs: &Costs) -> [bool; 4] {
+/// no faster than it (3 FA deep); likewise a 15:4 and its 11 FA, 5 deep, and a 31:5 and its
+/// 26 FA, 9 deep (ADR 0005). Such a counter is left out, which keeps the search small; a
+/// cheaper one is tried.
+fn useful_kinds(costs: &Costs) -> Kinds {
     let cheaper = |k: CellKind, fas: u32, depth: u32| {
         costs.area(k) < fas * costs.fa_area || costs.delay(k).0 < depth * costs.fa_delay
     };
     [
+        cheaper(CellKind::C315, 26, 9),
         cheaper(CellKind::C154, 11, 5),
         cheaper(CellKind::C73, 4, 3),
         true,
@@ -349,8 +374,8 @@ enum Policy {
 
 /// The heuristic's level rules: the targets of Dadda or Wallace, each policy, with and
 /// without the counters worth trying.
-fn greedy_family(start: &State, goal: &Goal, costs: &Costs, kinds: [bool; 4]) -> Vec<Plan> {
-    let counters = kinds[0] || kinds[1];
+fn greedy_family(start: &State, goal: &Goal, costs: &Costs, kinds: Kinds) -> Vec<Plan> {
+    let counters = kinds[C315] || kinds[C154] || kinds[C73];
     let mut out = Vec::new();
     for targets in [dadda_target as fn(u32) -> Option<u32>, wallace_target] {
         for policy in [
@@ -363,7 +388,13 @@ fn greedy_family(start: &State, goal: &Goal, costs: &Costs, kinds: [bool; 4]) ->
                 if with && !counters {
                     continue;
                 }
-                let use_kinds = [kinds[0] && with, kinds[1] && with, true, true];
+                let use_kinds = [
+                    kinds[C315] && with,
+                    kinds[C154] && with,
+                    kinds[C73] && with,
+                    true,
+                    true,
+                ];
                 out.extend(greedy(start, goal, costs, targets, policy, use_kinds));
             }
         }
@@ -378,7 +409,7 @@ fn greedy(
     costs: &Costs,
     targets: fn(u32) -> Option<u32>,
     policy: Policy,
-    kinds: [bool; 4],
+    kinds: Kinds,
 ) -> Option<Plan> {
     let width = start.len();
     let mut state = start.clone();
@@ -393,8 +424,8 @@ fn greedy(
             plan.cpa = cpa(&state, costs).is_some();
             return plan.cpa.then_some(plan);
         };
-        let mut incoming = vec![0u32; width + 4];
-        let mut choice: Choice = vec![[0; 4]; width];
+        let mut incoming = vec![0u32; width + KIND_COUNT];
+        let mut choice: Choice = vec![[0; KIND_COUNT]; width];
         for c in 0..width {
             let target = t.max(goal.targets[c]);
             let mut free = state[c].len() as u32;
@@ -409,29 +440,32 @@ fn greedy(
                 }
             };
             if policy == Policy::Largest {
-                while let Some(k) = (0..3).find(|&k| kinds[k] && free >= KINDS[k].inputs() as u32) {
+                while let Some(k) = (0..HA).find(|&k| kinds[k] && free >= KINDS[k].inputs() as u32)
+                {
                     form(k, &mut choice, &mut free, &mut height);
                 }
             }
             if policy == Policy::AllFa {
                 while free >= 3 {
-                    if kinds[1] && free >= 7 && height >= target + 6 {
-                        form(1, &mut choice, &mut free, &mut height);
+                    if kinds[C73] && free >= 7 && height >= target + 6 {
+                        form(C73, &mut choice, &mut free, &mut height);
                     } else {
-                        form(2, &mut choice, &mut free, &mut height);
+                        form(FA, &mut choice, &mut free, &mut height);
                     }
                 }
             }
             while height > target {
                 let over = height - target;
-                let k = if kinds[0] && free >= 15 && over >= 14 {
-                    0
-                } else if kinds[1] && free >= 7 && over >= 6 {
-                    1
+                let k = if kinds[C315] && free >= 31 && over >= 30 {
+                    C315
+                } else if kinds[C154] && free >= 15 && over >= 14 {
+                    C154
+                } else if kinds[C73] && free >= 7 && over >= 6 {
+                    C73
                 } else if free >= 3 && (over >= 2 || policy != Policy::Classic) {
-                    2
+                    FA
                 } else if free >= 2 {
-                    3
+                    HA
                 } else {
                     break;
                 };
@@ -456,9 +490,9 @@ struct Found {
 
 /// The exact front up to `cap` area: at each area, the least delay below the delay of the
 /// option found at a smaller area.
-fn exact(start: &State, goal: &Goal, costs: &Costs, kinds: [bool; 4], cap: u32) -> Found {
+fn exact(start: &State, goal: &Goal, costs: &Costs, kinds: Kinds, cap: u32) -> Found {
     // Per kind tried: how much a cell lowers its own column (inputs - 1) and its area per
-    // unit lowered, times 84 (= 2 x 6 x 7, so every ratio is whole).
+    // unit lowered, times 420 (= 2 x 3 x 5 x 14, so every ratio is whole: 1, 2, 6, 14, 30).
     let lowering = |k: CellKind| k.inputs() as u64 - 1;
     let tried: Vec<CellKind> = KINDS
         .iter()
@@ -468,7 +502,7 @@ fn exact(start: &State, goal: &Goal, costs: &Costs, kinds: [bool; 4], cap: u32) 
         .collect();
     let per_unit = tried
         .iter()
-        .map(|&k| 84 * u64::from(costs.area(k)) / lowering(k))
+        .map(|&k| SCALE * u64::from(costs.area(k)) / lowering(k))
         .min()
         .expect("FA and HA are always tried");
     let most = tried.iter().map(|&k| lowering(k)).max().unwrap_or(2);
@@ -512,7 +546,7 @@ fn exact(start: &State, goal: &Goal, costs: &Costs, kinds: [bool; 4], cap: u32) 
 }
 
 /// Every area up to `cap` that some count of the kinds tried adds up to, ascending.
-fn reachable_areas(costs: &Costs, kinds: [bool; 4], cap: u32) -> Vec<u32> {
+fn reachable_areas(costs: &Costs, kinds: Kinds, cap: u32) -> Vec<u32> {
     let cap = cap as usize;
     let mut can = vec![false; cap + 1];
     can[0] = true;
@@ -531,10 +565,11 @@ fn reachable_areas(costs: &Costs, kinds: [bool; 4], cap: u32) -> Vec<u32> {
 struct Search<'a> {
     costs: &'a Costs,
     goal: &'a Goal,
-    kinds: [bool; 4],
-    /// Least area per unit a cell lowers its column, times 84.
+    kinds: Kinds,
+    /// Least area per unit a cell lowers its column, times [`SCALE`].
     per_unit: u64,
-    /// Most a cell lowers its column: 2 for an FA, 6 for a 7:3, 14 for a 15:4.
+    /// Most a cell lowers its column: 2 for an FA, 6 for a 7:3, 14 for a 15:4, 30 for a
+    /// 31:5.
     most: u64,
     /// Levels tried so far, over all rounds.
     tried: usize,
@@ -547,6 +582,10 @@ struct Search<'a> {
     /// Delay of the option found at a smaller area: only a faster circuit is new.
     bound: u32,
 }
+
+/// Factor that makes every area per unit lowered whole: a cell lowers its column by 1, 2,
+/// 6, 14 or 30, and 420 is a multiple of each.
+const SCALE: u64 = 420;
 
 /// The search went past [`SEARCH_LIMIT`] levels.
 struct TooLarge;
@@ -564,7 +603,7 @@ impl Search<'_> {
         }
     }
 
-    /// Least area, times 84, still needed to reach the goal from `state`. A cell keeps one
+    /// Least area, times [`SCALE`], still needed to reach the goal from `state`. A cell keeps one
     /// output in its column, so its column goes down by its inputs - 1; and every cell sends
     /// one output to the column above. So, from the lowest column up, a column holding `n`
     /// points plus the carries of the fewest cells the column below needs must go down by
@@ -594,7 +633,7 @@ impl Search<'_> {
             }
             return Ok(());
         }
-        if 84 * u64::from(area) + self.still_needed(state) > 84 * u64::from(self.budget) {
+        if SCALE * u64::from(area) + self.still_needed(state) > SCALE * u64::from(self.budget) {
             return Ok(());
         }
         if self
@@ -614,11 +653,11 @@ impl Search<'_> {
 
         // Per column, every count of cells that fits: without counters first, then more
         // FA first.
-        let options: Vec<Vec<[u32; 4]>> = state
+        let options: Vec<Vec<[u32; KIND_COUNT]>> = state
             .iter()
             .map(|col| column_options(col.len() as u32, self.kinds))
             .collect();
-        let mut choice: Choice = vec![[0; 4]; state.len()];
+        let mut choice: Choice = vec![[0; KIND_COUNT]; state.len()];
         self.each(state, &options, 0, area, 0, &mut choice)
     }
 
@@ -626,7 +665,7 @@ impl Search<'_> {
     fn each(
         &mut self,
         state: &State,
-        options: &[Vec<[u32; 4]>],
+        options: &[Vec<[u32; KIND_COUNT]>],
         column: usize,
         area: u32,
         added: u32,
@@ -658,21 +697,24 @@ impl Search<'_> {
             choice[column] = *counts;
             self.each(state, options, column + 1, area, added + cost, choice)?;
         }
-        choice[column] = [0; 4];
+        choice[column] = [0; KIND_COUNT];
         Ok(())
     }
 }
 
-/// Every count of 15:4, 7:3, FA and HA that `n` points allow, among the kinds tried.
-fn column_options(n: u32, kinds: [bool; 4]) -> Vec<[u32; 4]> {
+/// Every count of 31:5, 15:4, 7:3, FA and HA that `n` points allow, among the kinds tried.
+fn column_options(n: u32, kinds: Kinds) -> Vec<[u32; KIND_COUNT]> {
     let mut out = Vec::new();
     let most = |size: u32, on: bool, left: u32| if on { left / size } else { 0 };
-    for a in 0..=most(15, kinds[0], n) {
-        for b in 0..=most(7, kinds[1], n - 15 * a) {
-            let left = n - 15 * a - 7 * b;
-            for f in (0..=left / 3).rev() {
-                for h in (0..=(left - 3 * f) / 2).rev() {
-                    out.push([a, b, f, h]);
+    for e in 0..=most(31, kinds[C315], n) {
+        let n = n - 31 * e;
+        for a in 0..=most(15, kinds[C154], n) {
+            for b in 0..=most(7, kinds[C73], n - 15 * a) {
+                let left = n - 15 * a - 7 * b;
+                for f in (0..=left / 3).rev() {
+                    for h in (0..=(left - 3 * f) / 2).rev() {
+                        out.push([e, a, b, f, h]);
+                    }
                 }
             }
         }
@@ -684,6 +726,28 @@ fn column_options(n: u32, kinds: [bool; 4]) -> Vec<[u32; 4]> {
 mod tests {
     use super::*;
     use crate::expr::analyze;
+
+    #[test]
+    fn a_column_of_31_can_take_a_31_5_when_it_is_tried() {
+        let all = Preference::UpTo315.kinds();
+        let options = column_options(31, all);
+        assert!(options.contains(&[1, 0, 0, 0, 0]));
+        assert!(options.contains(&[0, 2, 0, 0, 0]));
+        assert!(options.iter().all(|o| 31 * o[C315]
+            + 15 * o[C154]
+            + 7 * o[C73]
+            + 3 * o[FA]
+            + 2 * o[HA]
+            <= 31));
+        let without = column_options(31, Preference::UpTo154.kinds());
+        assert!(without.iter().all(|o| o[C315] == 0));
+        assert_eq!(
+            options.len(),
+            without.len() + 1,
+            "only the 31:5 alone is new"
+        );
+        assert!(column_options(30, all).iter().all(|o| o[C315] == 0));
+    }
 
     #[test]
     fn the_cpa_closes_only_what_cmp10_lets_it() {
@@ -725,7 +789,7 @@ mod tests {
         };
         let start: State = m.heights().iter().map(|&h| vec![0; h as usize]).collect();
         let c = Costs::default();
-        let kinds = [false, false, true, true];
+        let kinds = Preference::FaHa.kinds();
         for (targets, policy, method) in [
             (
                 dadda_target as fn(u32) -> Option<u32>,

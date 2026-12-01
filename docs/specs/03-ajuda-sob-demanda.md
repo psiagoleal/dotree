@@ -240,10 +240,10 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   **Modelo:** o do AJU-12. Os pontos se distinguem só pela coluna e pela hora em que ficam
   prontos, e cada nível escolhe quantas células de cada tipo forma em cada coluna, as
   maiores sobre os pontos mais cedo prontos. A meta é o perfil ou, numa expressão, o
-  circuito completo, que pode fechar com o CPA (CMP-10, CMP-11). Os contadores 7:3 e 15:4
-  só entram quando custam menos, em área ou em atraso, que a rede de FA que os substitui
-  (4 FA com 3 de profundidade; 11 FA com 5; ADR 0005). Com os custos padrão, ficam de
-  fora.
+  circuito completo, que pode fechar com o CPA (CMP-10, CMP-11). Os contadores 7:3, 15:4
+  e 31:5 só entram quando custam menos, em área ou em atraso, que a rede de FA que os
+  substitui (4 FA com 3 de profundidade; 11 FA com 5; 26 FA com 9; ADR 0005). Com os
+  custos padrão, ficam de fora.
   **Busca exata:** a área sobe pelas somas que os custos das células permitem, e em cada
   área procura o menor atraso abaixo do da opção anterior; cada resposta é um ponto novo
   da fronteira. Uma coluna desce, por célula, o número de entradas menos 1, e cada célula
@@ -279,6 +279,8 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   - um perfil que a entrada já atinge dá uma opção sem células;
   - com um 15:4 de 8 $A_{FA}$ e 3 $T_{FA}$, as duas colunas de 15 pontos de
     `A+B+…+O` (2 bits cada) vão por um 15:4 cada: (19; 6), antes (24; 7) (MT-50);
+  - numa coluna de 31 pontos, o 31:5 fica de fora com os custos padrão; com um 31:5 de 14
+    $A_{FA}$ e 4 $T_{FA}$, a única opção é ele sozinho, (14; 4) (MT-52);
   - o CPA da busca segue CMP-10;
   - as regras com os alvos e a política de cada método reproduzem a área e o atraso dele
     em R1.
@@ -293,7 +295,7 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
 
 - **AJU-15** — Vista a etapa 1 do otimizador, o sistema DEVE oferecer a **compressão
   preferida**: "Automática" (só as opções do AJU-14, o padrão) ou "maior compressor
-  primeiro" com FA e HA, até o 7:3 ou até o 15:4. Escolhida uma preferência, o circuito
+  primeiro" com FA e HA, até o 7:3, até o 15:4 ou até o 31:5 (MT-52). Escolhida uma preferência, o circuito
   dela aparece abaixo das opções, com as métricas e a marca "Dominado", quando uma opção
   do otimizador tem área e atraso menores ou iguais e um dos dois menor, ou "Não
   dominado". Ele entra na comparação como uma coluna a mais e, com a etapa 2, mostra os
@@ -316,13 +318,15 @@ o $n$-ésimo pedido mostra a dica $n$ módulo a quantidade que se aplica agora.
   *Prova:* testes do núcleo: em `A+B+…+O`, até o 15:4 forma um 15:4 em cada coluna de 15
   no nível 0 e, com os custos padrão, é dominado; até o 7:3 forma quatro 7:3; FA e HA,
   dez FA; com o 15:4 barato, o circuito dele não é dominado; R1 e `{5,5; 1,1,1,1}` têm
-  um circuito por preferência, completo e verificado (ou no perfil). Testes da ponte: em
+  um circuito por preferência, completo e verificado (ou no perfil); numa coluna de 31
+  pontos, até o 31:5 forma um 31:5 no nível 0, (26; 9), dominado com os custos padrão e
+  não dominado com um 31:5 barato. Testes da ponte: em
   R1, os circuitos vêm depois das opções (FA e HA não dominado; até o 7:3, (15; 7),
   dominado), refeitos só quando pedidos, sem contar ajuda, aplicáveis depois da etapa 2;
   preferência desconhecida recusa a resposta; circuito com compressor proibido ou
   incompleto é recusado quando escolhido. Teste de ponta a ponta: em R1 a preferência
-  até o 7:3, pelo *worker*, sai dominada e entra na comparação; no 32 × 32 a maior
-  tarefa durante a busca fica abaixo de 100 ms. Testes de componente:
+  até o 7:3, pelo *worker*, sai dominada e entra na comparação; o 32 × 32 registra a
+  maior tarefa durante a busca, sem limite, porque no CI ela varia com a carga. Testes de componente:
   seletor só depois da etapa 1, texto, marca, coluna na comparação, sem contar ajuda;
   níveis com a etapa 2 e a substituição.
 

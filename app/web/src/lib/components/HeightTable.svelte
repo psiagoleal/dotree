@@ -28,8 +28,10 @@
 	const id = $props.id();
 	/** Highest column first, as in the level panels. */
 	const columns = $derived(rows.length === 0 ? [] : [...rows[0].heights.keys()].reverse());
-	// The counter columns only once a level has a counter (CMP-18, CMP-20), as in the Markdown.
-	const counters = $derived(rows.some((r) => r.c73 + r.c154 > 0));
+	// The 7:3 and 15:4 columns only once a level has a counter, and the 31:5 one only once a
+	// level has a 31:5 (CMP-18, CMP-20), as in the Markdown.
+	const c315 = $derived(rows.some((r) => r.c315 > 0));
+	const counters = $derived(c315 || rows.some((r) => r.c73 + r.c154 > 0));
 
 	function label(r: HeightRow): string {
 		switch (r.kind) {
@@ -75,6 +77,7 @@
 						<th scope="col">7:3</th>
 						<th scope="col">15:4</th>
 					{/if}
+					{#if c315}<th scope="col">31:5</th>{/if}
 				</tr>
 			</thead>
 			<tbody>
@@ -90,6 +93,7 @@
 							<td>{r.kind === 'result' ? '—' : r.c73}</td>
 							<td>{r.kind === 'result' ? '—' : r.c154}</td>
 						{/if}
+						{#if c315}<td>{r.kind === 'result' ? '—' : r.c315}</td>{/if}
 					</tr>
 				{/each}
 			</tbody>

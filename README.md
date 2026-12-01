@@ -20,7 +20,7 @@ computador.*
 
 A v0.3.0 soma à v0.2 (constante aditiva, soluções de Dadda e de Wallace aplicáveis,
 comparação, tabela de alturas, placa DE2 e perfil de alturas com solução ótima) a solução
-Dadda (Parhami), os contadores 7:3 e 15:4, custos configuráveis, limites de até 32 bits por
+Dadda (Parhami), os contadores 7:3, 15:4 e 31:5, custos configuráveis, limites de até 32 bits por
 variável e 1024 pontos com zoom, e o otimizador, com as opções não dominadas em área e
 atraso.
 O contrato é uma spec só, viva ([`docs/specs/`](docs/specs/README.md), ADR
@@ -40,7 +40,7 @@ O contrato é uma spec só, viva ([`docs/specs/`](docs/specs/README.md), ADR
    paralelos generalizados (Parhami, cap. 8). O exercício termina quando o seu circuito
    atinge o perfil, e o app mostra a área e o atraso do bloco.
 3. **Você comprime.** Escolhe três pontos de uma coluna para um FA, dois para um HA (ou
-   sete e quinze para os contadores 7:3 e 15:4), nível a nível, pelo mouse ou pelo
+   sete, quinze e 31 para os contadores 7:3, 15:4 e 31:5), nível a nível, pelo mouse ou pelo
    teclado, e fecha com um CPA. A área e o atraso de cada célula podem ser trocados. Altura das colunas, área
    ($A_{FA}$), atraso ($T_{FA}$), caminho crítico e a tabela de alturas nível a nível
    aparecem na hora; dá para desfazer e voltar a um nível.
@@ -79,7 +79,7 @@ O contrato é uma spec só, viva ([`docs/specs/`](docs/specs/README.md), ADR
 Cada uma aponta para o critério da spec ou o ticket que a trataria.
 
 - **Sem sinal:** nada de complemento de dois, subtração ou Booth (MT-33, MT-34).
-- **Células:** FA, HA e os contadores 7:3 e 15:4; o compressor 4:2 e os blocos AMM não
+- **Células:** FA, HA e os contadores 7:3, 15:4 e 31:5; o compressor 4:2 e os blocos AMM não
   entram no exercício (MT-32). As soluções automáticas usam só FA e HA; o otimizador usa
   contadores quando custam menos que a rede de FA. Na entrada por
   alturas, o nome do bloco é só uma ajuda (AJU-12).

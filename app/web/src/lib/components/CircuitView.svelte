@@ -67,7 +67,7 @@
 		inputs: m.table_inputs(),
 		upper: m.table_upper()
 	});
-	// With a counter, every row lists its inputs in one column and its bits 2 and 3 in
+	// With a counter, every row lists its inputs in one column and its bits 2 and up in
 	// another, as the Markdown does (DIA-04, CMP-20).
 	const SEP = ', ';
 	const wide = $derived(rows.some((r) => r.inputs.length > 3));

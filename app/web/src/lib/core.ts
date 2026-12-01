@@ -89,8 +89,8 @@ export type BuildResult = { ok: true; matrix: Matrix } | { ok: false; error: Cor
 // session's costs (GER-12): by default FA = 100 and HA = 50.
 
 /** Area and delay of each cell, in hundredths of A_FA and T_FA (GER-12). A counter without
- *  a cost of its own costs its FA network: 7:3 is 4 FA, 3 deep; 15:4 is 11 FA, 5 deep
- *  (ADR 0005). */
+ *  a cost of its own costs its FA network: 7:3 is 4 FA, 3 deep; 15:4 is 11 FA, 5 deep;
+ *  31:5 is 26 FA, 9 deep (ADR 0005). */
 export interface Costs {
 	faArea: number;
 	faDelay: number;
@@ -100,6 +100,8 @@ export interface Costs {
 	c73Delay?: number;
 	c154Area?: number;
 	c154Delay?: number;
+	c315Area?: number;
+	c315Delay?: number;
 }
 
 /** The convention of spec 00: FA 1 A_FA and 1 T_FA, HA 0.5 and 0.5. */
@@ -108,8 +110,8 @@ export const DEFAULT_COSTS: Costs = { faArea: 100, faDelay: 100, haArea: 50, haD
 export const COST_MIN = 1;
 export const COST_MAX = 10_000;
 
-/** FA, HA and the one-column counters 7:3 and 15:4 (ADR 0005, CMP-20). */
-export type CellKind = 'fa' | 'ha' | 'c73' | 'c154';
+/** FA, HA and the one-column counters 7:3, 15:4 and 31:5 (ADR 0005, CMP-20). */
+export type CellKind = 'fa' | 'ha' | 'c73' | 'c154' | 'c315';
 
 export interface LevelPoint {
 	id: number;
@@ -135,7 +137,7 @@ export interface Cell extends PendingCell {
 	sum: number;
 	/** Null when the carry fell beyond the output and was dropped (CMP-09). */
 	carry: number | null;
-	/** Bits 2 and 3 of a counter, those below W; empty for FA and HA. */
+	/** Bits 2 and up of a counter, those below W; empty for FA and HA. */
 	upper: number[];
 }
 
@@ -157,6 +159,7 @@ export interface Snapshot {
 		ha: number;
 		c73: number;
 		c154: number;
+		c315: number;
 		andGates: number;
 		area: number;
 		delay: number;
@@ -275,8 +278,9 @@ export type OptimalSearch = 'ok' | 'tooLarge' | 'noCircuit' | 'pending';
 export type OptimizerMode =
 	{ mode: 'exact' } | { mode: 'exactUpTo'; upTo: number } | { mode: 'heuristic' };
 
-/** The compressors a preference allows (AJU-15): FA and HA, up to the 7:3, up to the 15:4. */
-export type Preference = 'faHa' | 'upTo73' | 'upTo154';
+/** The compressors a preference allows (AJU-15): FA and HA, up to the 7:3, the 15:4 or the
+ *  31:5. */
+export type Preference = 'faHa' | 'upTo73' | 'upTo154' | 'upTo315';
 
 /** The optimizer's options once revealed: how they were found and how many there are
  *  (options 0 to count - 1), and the preferences that have a circuit (AJU-15). */
@@ -371,7 +375,7 @@ export interface WiringRow {
 	sumResult: number | null;
 	carry: string | null;
 	carryResult: number | null;
-	/** Bits 2 and 3 of a counter and the result bit each drives. */
+	/** Bits 2 and up of a counter and the result bit each drives. */
 	upper: { name: string; result: number | null }[];
 }
 
@@ -384,6 +388,7 @@ export interface HeightRow {
 	ha: number;
 	c73: number;
 	c154: number;
+	c315: number;
 }
 
 /** Words of the height table's Markdown, in the interface's language. */
@@ -399,7 +404,7 @@ export interface TableHeaders {
 	column: string;
 	sum: string;
 	carry: string;
-	/** Used when the table has a counter: all inputs in one column, bits 2 and 3 in another. */
+	/** Used when the table has a counter: all inputs in one column, bits 2 and up in another. */
 	inputs: string;
 	upper: string;
 }

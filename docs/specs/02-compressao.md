@@ -37,14 +37,15 @@ nível, um painel por nível.
   criar um HA do mesmo modo, com prontidão $\max(t_{entradas})$ mais o atraso do HA
   ($0{,}5\,T_{FA}$ no padrão).
   *Prova:* teste do núcleo.
-- **CMP-20** — QUANDO o usuário formar uma célula com 7 ou 15 pontos da coluna $j$ (pelo
-  mouse ou pelo teclado, como as outras), o sistema DEVE criar um contador 7:3 ou 15:4
-  (ADR 0005), que no nível seguinte põe o bit $i$ da contagem na coluna $j+i$ (`s<n>`,
-  `k<n>`, `k<n>_2` e, no 15:4, `k<n>_3`), todos com prontidão $\max(t_{entradas})$ mais o
-  atraso do contador (padrão: 3 e 5 $T_{FA}$). Uma saída em coluna $\ge W$ é descartada
-  como em CMP-09. O contador aparece com borda dupla nos painéis, conta nas métricas
-  (7:3 e 15:4, só quando usados), nas tabelas, na comparação e no diagrama. As soluções
-  automáticas e as ajudas continuam só com FA e HA.
+- **CMP-20** — QUANDO o usuário formar uma célula com 7, 15 ou 31 pontos da coluna $j$
+  (pelo mouse ou pelo teclado, como as outras), o sistema DEVE criar um contador 7:3, 15:4
+  ou 31:5 (ADR 0005), que no nível seguinte põe o bit $i$ da contagem na coluna $j+i$
+  (`s<n>`, `k<n>`, `k<n>_2`, no 15:4 e no 31:5 `k<n>_3` e, no 31:5, `k<n>_4`), todos com
+  prontidão $\max(t_{entradas})$ mais o atraso do contador (padrão: 3, 5 e 9 $T_{FA}$).
+  Uma saída em coluna $\ge W$ é descartada como em CMP-09. O contador aparece com borda
+  dupla nos painéis, conta nas métricas (só quando usado), nas tabelas, na comparação e no
+  diagrama. As soluções automáticas e as ajudas continuam só com FA e HA; o otimizador usa
+  os contadores como no AJU-14 e no AJU-15.
   *Prova:* testes do núcleo (`tests/counters.rs`): 7:3 e 15:4 isolados, conferidos em
   todas as entradas (128 e 32 768 vetores); um 7:3 na coluna 1 de R1, que tem 7 pontos,
   completado com FA e conferido nos 16 384 vetores; descarte acima de $W$; contagens 4 a
@@ -52,6 +53,12 @@ nível, um painel por nível.
   (`app/wasm/tests/counters.rs`); teste de componente com R1 (formar, concluir, tabelas,
   custos); teste de ponta a ponta que forma um 7:3 pelo teclado, verifica os 128 casos e
   confere o VHDL e a comparação, e auditoria de acessibilidade com o contador na tela.
+  O 31:5 (MT-52), em `tests/counter_31_5.rs`: 31 pontos da coluna 0, de oito variáveis de
+  1 bit e 23 produtos de pares, viram um 31:5 conferido nos 256 vetores, com as cinco
+  saídas (o máximo, 31, usa o bit 4); contagens 16 a 30 recusadas; custo padrão e
+  próprio; arquivo; tabela de alturas; VHDL. Contrato da ponte, teste de componente
+  (formar, concluir, métricas, tabelas, custo próprio) e de ponta a ponta (formar,
+  verificar os 256 casos, diagrama e VHDL).
 - **CMP-03** — O sistema DEVE permitir desfazer e refazer qualquer formação de célula,
   conclusão de nível e volta de nível, até o início do exercício. Uma ação nova depois de
   desfazer apaga o que poderia ser refeito.
@@ -77,8 +84,8 @@ nível, um painel por nível.
 
 - **CMP-06** — SE os pontos selecionados estiverem em colunas diferentes, ENTÃO o sistema
   DEVE recusar: "uma célula soma bits do mesmo peso".
-- **CMP-07** — SE a seleção não tiver 2, 3, 7 ou 15 pontos, ENTÃO o sistema DEVE recusar:
-  "FA usa 3 pontos; HA, 2; contador 7:3, 7; contador 15:4, 15".
+- **CMP-07** — SE a seleção não tiver 2, 3, 7, 15 ou 31 pontos, ENTÃO o sistema DEVE recusar:
+  "FA usa 3 pontos; HA, 2; contador 7:3, 7; contador 15:4, 15; contador 31:5, 31".
 - **CMP-08** — SE um ponto selecionado já pertencer a outra célula do mesmo nível, ENTÃO o
   sistema DEVE recusar: "cada ponto entra em uma célula só por nível".
 - **CMP-16** — SE o usuário pedir para concluir um nível sem nenhuma célula formada nele,
@@ -154,7 +161,8 @@ uma nota abaixo dos painéis oferece "Por quê?" (CMP-09).
 - **CMP-18** — O sistema DEVE mostrar a **tabela de alturas**: uma linha por nível
   concluído, com a altura de cada coluna ($2^{W-1}$ à esquerda, como nos painéis) e
   quantos FA e HA (e, quando houver, contadores 7:3 e 15:4, em duas colunas que só
-  aparecem então) foram formados sobre ele; uma linha para o nível atual, com as células já
+  aparecem então, e 31:5, numa coluna que só aparece quando há um 31:5) foram formados
+  sobre ele; uma linha para o nível atual, com as células já
   formadas nele; e, com o circuito completo, a linha do resultado no lugar da do nível
   atual. O sistema DEVE exportá-la em Markdown a qualquer momento, porque ela só mostra o
   circuito do próprio usuário. É a forma tabular da fig. 8.11 do Parhami
