@@ -9,7 +9,7 @@
 
 - **Branch:** `main`
 - **Data:** 2026-12-01
-- **Commit:** `e8b7d16` (MT-52, #70); última *tag* `v0.3.0`.
+- **Commit:** `32918dc` (MT-55, #71); última *tag* `v0.3.0`.
 
 ## Metas cumpridas / Em andamento / Próximo passo
 
@@ -272,8 +272,15 @@
       veredito esperado), na ponte, na interface e no otimizador (cinco tipos; preferência
       "até o 31:5"). 372 testes Rust, 225 de unidade/componente, 68 e2e; 16 mutações
       pegas (três depois de testes novos).
-- [ ] Falta (autor): conferir o `counter_31_5` no ModelSim, como no MT-47.
-- [x] MT-55 preparado (pedido do orientador em 2026-12-01: 7:3 e 15:4 sem FA, para ASIC e
+- [x] `counter_31_5` conferido no ModelSim ASE 10.1d pelo agente (256 casos corretos, sem
+      avisos), junto com os casos do MT-56.
+- [x] MT-56 preparado: `Costs.profile` (o conjunto medido em vigor, válido só com os valores
+      dele); `counter_7_3` com a arquitetura medida (`termometro` no ASIC, `funcional` no
+      FPGA) e o estudo citado no VHDL (VHD-12); conjuntos de FPGA refeitos com o 15:4 e o
+      31:5 feitos do 7:3 funcional; origem dos custos com links e dicas, nota da arquitetura
+      no painel do VHDL, links para as specs 06 e 03. GHDL: 31 casos com o veredito
+      esperado; ModelSim: os 10 novos e o estragado. 9 mutações pegas.
+- [x] MT-55 mesclado (#71) (pedido do orientador em 2026-12-01: 7:3 e 15:4 sem FA, para ASIC e
       FPGA). O estudo está em `docs/estudos/contadores-por-tecnologia`:
       - imagem `hdlc/ghdl:yosys` e sky130 hd do OpenROAD-flow-scripts (a `.lib` fica fora do
         git);
@@ -330,6 +337,7 @@
 
 | Data | Commit | Resumo | MT |
 |------|--------|--------|----|
+| 2026-12-01 | `32918dc` | contadores por tecnologia mesclados (#71); origem dos custos e VHDL do conjunto | MT-55, MT-56 |
 | 2026-12-01 | `e8b7d16` | contador 31:5 mesclado (#70); contadores por tecnologia | MT-52, MT-55 |
 | 2026-11-30 | `2a428b7` | compressão preferida mesclada (#69); contador 31:5 | MT-50, MT-52 |
 | 2026-11-28 | `3455ec1` | v0.3.0 (#66); compressão preferida e maior compressor primeiro | MT-47, MT-50 |

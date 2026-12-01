@@ -9,6 +9,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { download } from '#lib/download.ts';
 	import { zip } from '#lib/zip.ts';
+	import { DOCS } from '#lib/docs.ts';
 
 	let { session, snap }: { session: CompressionSession; snap: Snapshot } = $props();
 
@@ -30,6 +31,22 @@
 		return b.reason === 'tooManyInputs'
 			? m.vhdl_board_too_many_inputs({ max: b.max, bits: b.bits })
 			: m.vhdl_board_too_wide({ max: b.max, width: b.width });
+	});
+
+	// MT-56 (VHD-12): the 7:3 follows the measured set in force; say which one and why.
+	const SET: Record<string, () => string> = {
+		asicSky130: m.costs_measured_asicSky130,
+		fpgaLut6: m.costs_measured_fpgaLut6,
+		fpgaLut4: m.costs_measured_fpgaLut4
+	};
+	const archNote = $derived.by(() => {
+		if (!files.some((f) => f.name === 'counter_7_3.vhd')) return null;
+		const p = snap.costs.profile;
+		if (!p) return m.vhdl_arch_default();
+		return m.vhdl_arch_measured({
+			arch: p === 'asicSky130' ? m.vhdl_arch_termometro() : m.vhdl_arch_funcional(),
+			set: SET[p]()
+		});
 	});
 
 	function copy(f: VhdlFile) {
@@ -85,6 +102,17 @@
 				</li>
 			{/each}
 		</ul>
+		{#if archNote}
+			<p class="note" data-testid="vhdl-arch">
+				{archNote}
+				<a href={DOCS.studySets} target="_blank" rel="external noopener noreferrer"
+					>{m.vhdl_arch_link()}</a
+				>
+			</p>
+		{/if}
+		<p class="note">
+			<a href={DOCS.vhdl} target="_blank" rel="external noopener noreferrer">{m.vhdl_doc_link()}</a>
+		</p>
 		<p class="note" role="status">{copyStatus}</p>
 	{/if}
 </section>

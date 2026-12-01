@@ -7,6 +7,7 @@ import Compression from './Compression.svelte';
 import CostSettings from './CostSettings.svelte';
 import { DEFAULT_COSTS, loadCore, type Core } from '#lib/core.ts';
 import { MEASURED_COSTS } from '#lib/costs.ts';
+import { DOCS, studySet } from '#lib/docs.ts';
 import { EXAMPLES } from '#lib/expression.ts';
 import { formOn, r2Levels } from '#lib/testing/r2.ts';
 
@@ -118,10 +119,25 @@ describe('CostSettings (GER-12)', () => {
 		await expect
 			.element(page.getByTestId('costs-summary'))
 			.toHaveTextContent(
-				'FA: área 1, atraso 1 · HA: área 1, atraso 1 · 7:3: área 2,5, atraso 2 · 15:4: área 8, atraso 4 · 31:5: área 19,5, atraso 6'
+				'FA: área 1, atraso 1 · HA: área 1, atraso 1 · 7:3: área 2,5, atraso 2 · 15:4: área 7,5, atraso 4 · 31:5: área 18,5, atraso 6'
 			);
 		await expect.element(field('Área do 7:3')).toHaveValue('2,5');
-		await expect.element(page.getByText('alterados')).toBeVisible();
+		// MT-56: the badge and the origin say where the values came from.
+		await expect
+			.element(page.getByTestId('costs-badge'))
+			.toHaveTextContent('medidos: FPGA com LUT6');
+		await expect
+			.element(page.getByTestId('costs-origin'))
+			.toHaveTextContent(/Origem: medidos por síntese aberta, FPGA com LUT6: FPGA Xilinx com LUT6/);
+		await expect
+			.element(page.getByRole('link', { name: 'Como este conjunto foi medido' }))
+			.toHaveAttribute('href', studySet('fpgaLut6'));
+		await expect
+			.element(page.getByRole('button', { name: 'FPGA com LUT6' }))
+			.toHaveAttribute('aria-pressed', 'true');
+		await expect
+			.element(page.getByRole('button', { name: 'FPGA com LUT4' }))
+			.toHaveAttribute('aria-pressed', 'false');
 
 		await page.getByRole('button', { name: 'ASIC sky130, rápido' }).click();
 		expect(session.costs()).toEqual(MEASURED_COSTS.asicSky130);
@@ -142,5 +158,43 @@ describe('CostSettings (GER-12)', () => {
 		render(CostSettings, { costs: DEFAULT_COSTS, onchange: () => true, readOnly: true });
 		await openCosts();
 		await expect.element(page.getByRole('button', { name: 'FPGA com LUT6' })).toBeDisabled();
+	});
+	it('MT-56: applying the values of the set in force keeps it; editing one makes them your own', async () => {
+		const session = core.openSession(r1.expression, r1.widths);
+		render(Compression, { session, view: 'dots', ...R1_WIDTH });
+		await openCosts();
+		await expect.element(page.getByTestId('costs-origin')).toHaveTextContent(/Origem: o padrão/);
+		await expect
+			.element(page.getByRole('link', { name: 'Convenção de custo (spec 00)' }))
+			.toHaveAttribute('href', DOCS.costConvention);
+		await expect
+			.element(page.getByRole('link', { name: 'Estudo completo dos custos medidos' }))
+			.toHaveAttribute('href', DOCS.study);
+		await page.getByRole('button', { name: 'ASIC sky130, rápido' }).click();
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		expect(session.costs()).toEqual(MEASURED_COSTS.asicSky130);
+
+		await setField('Área do HA', '0,9');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		const bare = { ...MEASURED_COSTS.asicSky130, profile: undefined };
+		expect(session.costs()).toEqual({ ...bare, haArea: 90 });
+		await expect.element(page.getByText('alterados')).toBeVisible();
+		await expect
+			.element(page.getByTestId('costs-origin'))
+			.toHaveTextContent('Origem: valores digitados por você. O VHDL usa as redes de FA.');
+		await expect
+			.element(page.getByRole('button', { name: 'ASIC sky130, rápido' }))
+			.toHaveAttribute('aria-pressed', 'false');
+	});
+
+	it('MT-56: each set and each column says what it is in a tooltip', async () => {
+		render(CostSettings, { costs: DEFAULT_COSTS, onchange: () => true });
+		await openCosts();
+		await expect
+			.element(page.getByRole('button', { name: 'ASIC sky130, rápido' }))
+			.toHaveAttribute('title', expect.stringContaining('sky130 hd, canto típico'));
+		await expect
+			.element(page.getByText('Atraso (TFA)'))
+			.toHaveAttribute('title', 'Atraso em múltiplos do atraso de um FA (T_FA)');
 	});
 });

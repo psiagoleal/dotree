@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Caminho relativo: docs/estudos/contadores-por-tecnologia/medir.sh
 #
-# MT-55: prova e mede FA, HA, 7:3, 15:4 e 31:5 (feitos de FA, sem FA e so pela funcao) em
+# MT-55 e MT-56: prova e mede FA, HA, 7:3, 15:4 e 31:5 (feitos de FA, sem FA e so pela funcao) em
 # ASIC (sky130 hd, canto tipico) e em FPGA (LUT6 da Xilinx e LUT4 do iCE40), com Yosys, ABC
 # e o plugin GHDL. Roda na imagem publica hdlc/ghdl:yosys, a partir da raiz do repositorio:
 #
@@ -29,6 +29,8 @@ declare -A ARQ=(
   [termo_7_3]="termo_7_3.vhd"
   [termo_15_4]="$FA termo_7_3.vhd termo_15_4.vhd"
   [termo_31_5]="$FA termo_7_3.vhd termo_15_4.vhd termo_31_5.vhd"
+  [func_15_4]="$FA pop_7_3.vhd func_15_4.vhd"
+  [func_31_5]="$FA pop_7_3.vhd func_15_4.vhd func_31_5.vhd"
   [pop_7_3]="pop_7_3.vhd" [pop_15_4]="pop_15_4.vhd" [pop_31_5]="pop_31_5.vhd"
 )
 le() { echo "ghdl --std=08 ${ARQ[$1]} -e $1"; }
@@ -68,7 +70,8 @@ fpga() {
 
 {
   for p in "pop_7_3 counter_7_3" "pop_7_3 termo_7_3" "pop_15_4 counter_15_4" \
-           "pop_15_4 termo_15_4" "pop_31_5 counter_31_5" "pop_31_5 termo_31_5"; do
+           "pop_15_4 termo_15_4" "pop_31_5 counter_31_5" "pop_31_5 termo_31_5" \
+           "pop_15_4 func_15_4" "pop_31_5 func_31_5"; do
     prova $p &
   done
   # Controle: um termo_7_3 com y1 errado tem de ser recusado.

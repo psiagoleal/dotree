@@ -30,6 +30,22 @@ asic full_adder r5 38.79 351.13
 asic full_adder r6 37.54 282.11
 asic full_adder r7 33.78 331.98
 asic full_adder r8 42.54 301.63
+asic func_15_4 r1 605.58 1874.61
+asic func_15_4 r2 310.30 1996.69
+asic func_15_4 r3 486.72 1678.18
+asic func_15_4 r4 339.08 1963.11
+asic func_15_4 r5 586.81 1633.06
+asic func_15_4 r6 506.74 1366.23
+asic func_15_4 r7 346.58 2002.94
+asic func_15_4 r8 427.91 1516.92
+asic func_31_5 r1 1657.84 2601.99
+asic func_31_5 r2 775.74 2584.92
+asic func_31_5 r3 1256.20 2085.25
+asic func_31_5 r4 784.50 2686.66
+asic func_31_5 r5 1353.80 2315.71
+asic func_31_5 r6 1486.43 1726.09
+asic func_31_5 r7 840.81 2801.93
+asic func_31_5 r8 1133.59 2256.96
 asic half_adder r1 27.53 308.41
 asic half_adder r2 16.27 149.10
 asic half_adder r3 27.53 308.41
@@ -94,6 +110,10 @@ fpga counter_7_3 ice40 10 3
 fpga counter_7_3 xilinx 5 2
 fpga full_adder ice40 2 1
 fpga full_adder xilinx 2 1
+fpga func_15_4 ice40 23 5
+fpga func_15_4 xilinx 15 4
+fpga func_31_5 ice40 54 7
+fpga func_31_5 xilinx 37 6+1-celulas-largas
 fpga half_adder ice40 2 1
 fpga half_adder xilinx 2 1
 fpga pop_15_4 ice40 27 6
@@ -109,8 +129,10 @@ fpga termo_31_5 xilinx 63 7+11-celulas-largas
 fpga termo_7_3 ice40 17 4
 fpga termo_7_3 xilinx 14 3
 prova pop_15_4 counter_15_4 ok
+prova pop_15_4 func_15_4 ok
 prova pop_15_4 termo_15_4 ok
 prova pop_31_5 counter_31_5 ok
+prova pop_31_5 func_31_5 ok
 prova pop_31_5 termo_31_5 ok
 prova pop_7_3 counter_7_3 ok
 prova pop_7_3 termo_7_3 ok

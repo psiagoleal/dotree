@@ -125,7 +125,12 @@ soluções de exemplo são todos com o padrão.
   `c154Delay`, opcionais); em branco, o contador custa a sua rede de FA, que o campo mostra
   como dica. Três botões aplicam de uma vez os **custos medidos por síntese** (MT-55, ADR
   0006): ASIC sky130 rápido, FPGA com LUT6 e FPGA com LUT4, com os números de
-  `docs/estudos/contadores-por-tecnologia`.
+  `docs/estudos/contadores-por-tecnologia`. Os custos DEVEM dizer de onde vieram (MT-56):
+  o padrão, um conjunto medido ou valores do usuário. O painel DEVE mostrar essa origem com
+  link para a convenção de custo ou para o conjunto no estudo, uma dica com o método em cada
+  botão e o botão do conjunto em vigor marcado. O conjunto fica só enquanto os valores são
+  os dele: editar um valor torna os custos do usuário. O conjunto escolhe a arquitetura do
+  7:3 no VHDL (VHD-12).
   *Prova:* teste do núcleo com um caso calculado à mão em que o caminho crítico muda de
   ramo (`A+B+C+2(D+E)`, larguras 1: com o padrão, 2 $T_{FA}$ pelas células 1, 3 e 4; com
   FA de atraso 0,4, 1,5 $T_{FA}$ pelas células 2, 3 e 4; com FA 1,2 e HA 0,7 de área,

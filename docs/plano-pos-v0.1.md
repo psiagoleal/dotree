@@ -711,6 +711,21 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
   - O painel de custos ganhou três botões que aplicam esses conjuntos.
   - O VHDL gerado não mudou.
 
+### MT-56: Origem dos custos e VHDL do conjunto medido
+- **Objetivo:** pedido do autor (2026-12-01): conjuntos medidos como opções com a origem
+  clara e links para a documentação, os valores livres como antes, e o VHDL certo para o
+  conjunto escolhido; links e dicas na interface onde ajudarem.
+- **Depende de:** MT-55
+- **Feito (2026-12-01):**
+  - Núcleo: `CostProfile` e `Costs.profile`, válido só com os valores do conjunto.
+  - VHDL: o `counter_7_3` com `termometro` (ASIC) ou `funcional` (FPGA), com o conjunto e
+    o endereço do estudo nos comentários (VHD-12).
+  - Estudo: medidos o 15:4 e o 31:5 feitos do 7:3 funcional, que no FPGA ocupam menos LUTs;
+    os conjuntos de FPGA foram refeitos com eles, e o `tabela.py` imprime os conjuntos.
+  - Prova: 10 casos novos corretos no GHDL e no ModelSim e um estragado acusado.
+  - Interface: a origem dos custos com links, dicas nos botões e nas colunas, a nota da
+    arquitetura no painel do VHDL e links para as specs 06 e 03.
+
 ### MT-53: Interface em etapas
 - **Objetivo:** versão enxuta: uma barra de etapas (Expressão → Matriz → Redução →
   Soluções e otimizador → Comparação → Verificação e VHDL) que navega pela página atual.

@@ -5,7 +5,9 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import VhdlView from './VhdlView.svelte';
 import { loadCore, type Core } from '#lib/core.ts';
-import { r2, r2Levels } from '#lib/testing/r2.ts';
+import { formOn, r2, r2Levels } from '#lib/testing/r2.ts';
+import { MEASURED_COSTS } from '#lib/costs.ts';
+import { DOCS } from '#lib/docs.ts';
 
 let core: Core;
 
@@ -89,5 +91,47 @@ describe('VhdlView (VHD-05, VHD-07, VHD-08)', () => {
 			)
 			.toBeVisible();
 		expect(fileNames(container)).not.toContain('dotree_circuito.qsf');
+	});
+	it('MT-56 (VHD-12): says which 7:3 comes out and why, and links to the documentation', async () => {
+		const seven = 'ABCDEFG'.split('');
+		const s = core.openSession(seven.join('+'), Object.fromEntries(seven.map((v) => [v, 1])));
+		formOn(
+			s,
+			0,
+			seven.map((v) => `${v.toLowerCase()}0`)
+		);
+		s.concludeLevel();
+		const { container, rerender } = await render(VhdlView, { session: s, snap: s.snapshot() });
+		const arch = page.getByTestId('vhdl-arch');
+		await expect.element(arch).toHaveTextContent(/O counter_7_3 é a rede de 4 FA/);
+		await expect
+			.element(page.getByRole('link', { name: 'Sobre os arquivos gerados (spec 06)' }))
+			.toHaveAttribute('href', DOCS.vhdl);
+
+		expect(s.setCosts(MEASURED_COSTS.asicSky130)).toBe(true);
+		await rerender({ session: s, snap: s.snapshot() });
+		await expect
+			.element(arch)
+			.toHaveTextContent(
+				/O counter_7_3 sai por código termômetro, sem FA, a arquitetura medida para os custos ASIC sky130, rápido/
+			);
+		await expect
+			.element(page.getByRole('link', { name: 'Arquitetura de cada conjunto de custos' }))
+			.toHaveAttribute('href', DOCS.studySets);
+		const counter = container.querySelector('pre[data-file="counter_7_3.vhd"]')!.textContent!;
+		expect(counter).toContain('architecture termometro of counter_7_3 is');
+
+		expect(s.setCosts(MEASURED_COSTS.fpgaLut4)).toBe(true);
+		await rerender({ session: s, snap: s.snapshot() });
+		await expect.element(arch).toHaveTextContent(/descrito só pela função/);
+		expect(container.querySelector('pre[data-file="counter_7_3.vhd"]')!.textContent).toContain(
+			'architecture funcional of counter_7_3 is'
+		);
+	});
+
+	it('MT-56: no 7:3, no note on its architecture', async () => {
+		const s = r2(core);
+		await render(VhdlView, { session: s, snap: s.snapshot() });
+		await expect.element(page.getByTestId('vhdl-arch')).not.toBeInTheDocument();
 	});
 });
