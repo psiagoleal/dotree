@@ -1,0 +1,83 @@
+/* Caminho relativo: docs/estudos/contadores-por-tecnologia/portas.lib */
+/* MT-57: portas de 2 entradas, cada uma com area 1, e o inversor com area 0, para contar
+   portas logicas com o ABC. Atrasos unitarios: a contagem e de area. */
+library (portas) {
+  delay_model : table_lookup;
+  time_unit : "1ns";
+  capacitive_load_unit (1, pf);
+  cell (INV) {
+    area : 0;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "!A";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+  cell (AND2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (B) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "(A*B)";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+      timing () { related_pin : "B"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+  cell (NAND2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (B) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "!(A*B)";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+      timing () { related_pin : "B"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+  cell (OR2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (B) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "(A+B)";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+      timing () { related_pin : "B"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+  cell (NOR2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (B) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "!(A+B)";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+      timing () { related_pin : "B"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+  cell (XOR2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (B) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "(A^B)";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+      timing () { related_pin : "B"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+  cell (XNOR2) {
+    area : 1;
+    pin (A) { direction : input; capacitance : 0; }
+    pin (B) { direction : input; capacitance : 0; }
+    pin (Y) {
+      direction : output;
+      function : "!(A^B)";
+      timing () { related_pin : "A"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+      timing () { related_pin : "B"; cell_rise (scalar) { values ("1"); } cell_fall (scalar) { values ("1"); } rise_transition (scalar) { values ("0"); } fall_transition (scalar) { values ("0"); } }
+    }
+  }
+}

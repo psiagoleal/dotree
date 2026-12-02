@@ -13,3 +13,4 @@ Registros de decisões estruturais (ver skill `adr-writer`). Use
 | [0004](0004-spec-viva-e-referencias-publicas.md) | Uma spec só, viva, e só referências públicas | Accepted |
 | [0005](0005-modelo-de-celula-composta.md) | Modelo de célula composta: contadores de uma coluna primeiro | Accepted |
 | [0006](0006-custos-medidos-por-sintese-aberta.md) | Custos de tecnologia medidos por síntese aberta, não informados | Accepted |
+| [0007](0007-custos-da-de2-no-quartus-e-unidades-absolutas.md) | Custos da DE2 medidos no Quartus, e custos em unidades absolutas | Accepted |

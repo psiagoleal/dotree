@@ -130,7 +130,9 @@ soluções de exemplo são todos com o padrão.
   link para a convenção de custo ou para o conjunto no estudo, uma dica com o método em cada
   botão e o botão do conjunto em vigor marcado. O conjunto fica só enquanto os valores são
   os dele: editar um valor torna os custos do usuário. O conjunto escolhe a arquitetura do
-  7:3 no VHDL (VHD-12).
+  7:3 no VHDL (VHD-12). Um quarto botão, **Quartus, DE2** (MT-57, ADR 0007), aplica os
+  custos medidos no Quartus II 13.0 para a DE2, em LE e ns (GER-13), com texto de origem
+  próprio.
   *Prova:* teste do núcleo com um caso calculado à mão em que o caminho crítico muda de
   ramo (`A+B+C+2(D+E)`, larguras 1: com o padrão, 2 $T_{FA}$ pelas células 1, 3 e 4; com
   FA de atraso 0,4, 1,5 $T_{FA}$ pelas células 2, 3 e 4; com FA 1,2 e HA 0,7 de área,
@@ -142,6 +144,23 @@ soluções de exemplo são todos com o padrão.
   de unidade dos três conjuntos medidos (valores do estudo, na faixa) e de componente dos
   botões (aplicam, mostram no resumo, descartam o que foi digitado, voltam ao padrão,
   desligados abaixo de 768 px); as provas formais e o controle do estudo (`medir.sh`).
+
+- **GER-13** — O sistema DEVE permitir dar os custos em **unidades absolutas** (MT-58, ADR
+  0007), além das relativas ao FA: "Portas lógicas de 2 entradas e ns" ou "Elementos lógicos
+  (LE) e ns, como no Quartus", escolhidas num seletor do painel de custos. Nas unidades
+  absolutas, cada custo vai de 0,01 a 10 000; nas relativas, de 0,01 a 100, como antes.
+  Trocar a unidade NÃO DEVE converter os valores, e uma nota DEVE dizer isso. As métricas
+  continuam sendo somas das células, nas mesmas unidades, e TODA área e TODO atraso
+  mostrados (métricas, painéis de solução, otimizador, perfil, comparação, cabeçalhos do
+  painel de custos e do VHDL) DEVEM levar a unidade em vigor. As unidades vão no arquivo
+  (`costs.units`, SAL-02), e restaurar o padrão volta às unidades relativas.
+  *Prova:* testes do núcleo `cost_units` (sem unidades por padrão, nome no JSON, teto
+  absoluto, soma em LE, cabeçalho do VHDL em portas, LE e ns, nos dois idiomas) e
+  `cost_profiles` (a DE2 só vale com LE e ns); testes de unidade de `unitNames` e de
+  `parseCost` com o teto absoluto; testes de componente do seletor (portas e ns somam
+  73 portas em R2, valor acima de 100, recusa ao voltar às relativas, LE nos cabeçalhos,
+  restaurar) e do botão da DE2 (aplica, LE e ns nas métricas, origem e link); teste de
+  ponta a ponta da DE2 e das unidades.
 
 ## Requisitos não-funcionais
 

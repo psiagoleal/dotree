@@ -17,7 +17,7 @@ use crate::board::{self, DE2_PINS, DISPLAYS, LEDS, MAX_INPUT_BITS, SEGMENTS};
 use crate::expr::Polynomial;
 use crate::matrix::DotMatrix;
 use crate::netlist::{Netlist, Wire};
-use crate::reduce::{CellKind, CostProfile, Costs, Time};
+use crate::reduce::{CellKind, CostProfile, CostUnits, Costs, Time};
 use crate::verify::sample_vectors;
 
 /// `to_bin` of the testbenches: a vector as a string of 0s and 1s for the reports.
@@ -349,6 +349,7 @@ fn profile_name(p: CostProfile, pt: bool) -> &'static str {
         (CostProfile::AsicSky130, false) => "ASIC sky130, fast",
         (CostProfile::FpgaLut6, _) => "FPGA LUT6",
         (CostProfile::FpgaLut4, _) => "FPGA LUT4",
+        (CostProfile::QuartusDe2, _) => "Quartus DE2",
     }
 }
 
@@ -781,9 +782,15 @@ impl Gen<'_> {
                 .collect();
             let _ = writeln!(o, "--   2^{col} : {}", dots.join(" ")).map(|_| ());
         }
+        // MT-58: the units of the costs, relative to the FA or absolute.
+        let (area_unit, delay_unit) = match n.costs.units {
+            None => ("A_FA", "T_FA"),
+            Some(CostUnits::GatesNs) => (self.t("portas", "gates"), "ns"),
+            Some(CostUnits::LeNs) => ("LE", "ns"),
+        };
         let _ = writeln!(
             o,
-            "-- {}: {fa} FA, {ha} HA{counters}, {} AND; {} {} A_FA; {} {} T_FA",
+            "-- {}: {fa} FA, {ha} HA{counters}, {} AND; {} {} {area_unit}; {} {} {delay_unit}",
             self.t("Metricas", "Metrics"),
             n.and_gates(),
             self.t("area", "area"),
@@ -805,7 +812,7 @@ impl Gen<'_> {
         }
         if c != Costs::default() {
             let mut line = format!(
-                "-- {}: FA {} A_FA, {} T_FA; HA {} A_FA, {} T_FA",
+                "-- {}: FA {} {area_unit}, {} {delay_unit}; HA {} {area_unit}, {} {delay_unit}",
                 self.t("Custos", "Costs"),
                 self.hundredths(c.fa_area),
                 self.hundredths(c.fa_delay),
@@ -816,7 +823,7 @@ impl Gen<'_> {
                 if n.count(k) > 0 {
                     let _ = write!(
                         line,
-                        "; {name} {} A_FA, {} T_FA",
+                        "; {name} {} {area_unit}, {} {delay_unit}",
                         self.hundredths(c.area(k)),
                         self.hundredths(c.delay(k).0)
                     );

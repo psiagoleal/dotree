@@ -34,12 +34,12 @@ export function counterCost(c: Costs, k: CounterKey): number {
 }
 
 /** A decimal typed by the user, in whole hundredths; null when it is not a number with at
- *  most two decimals from 0.01 to 100. */
-export function parseCost(text: string): number | null {
+ *  most two decimals from 0.01 to `max` (100 by default; 10 000 in absolute units, MT-58). */
+export function parseCost(text: string, max = COST_MAX): number | null {
 	const t = text.trim().replace(',', '.');
 	if (!/^\d+(\.\d{0,2})?$|^\.\d{1,2}$/.test(t)) return null;
 	const n = Math.round(Number(t) * 100);
-	return n >= COST_MIN && n <= COST_MAX ? n : null;
+	return n >= COST_MIN && n <= max ? n : null;
 }
 
 /** The text of a field: 30 -> "0,3" in Portuguese, "0.3" in English. */
@@ -61,9 +61,10 @@ export function isDefaultCosts(c: Costs): boolean {
 export const MEASURED_KEYS = [
 	'asicSky130',
 	'fpgaLut6',
-	'fpgaLut4'
+	'fpgaLut4',
+	'quartusDe2'
 ] as const satisfies readonly CostProfile[];
-export const MEASURED_COSTS: Record<CostProfile, Required<Costs>> = {
+export const MEASURED_COSTS: Record<CostProfile, Omit<Required<Costs>, 'units'> & Costs> = {
 	asicSky130: {
 		faArea: 100,
 		faDelay: 100,
@@ -102,6 +103,21 @@ export const MEASURED_COSTS: Record<CostProfile, Required<Costs>> = {
 		c315Area: 2700,
 		c315Delay: 700,
 		profile: 'fpgaLut4'
+	},
+	// MT-57: the DE2 in Quartus II 13.0, in hundredths of LE and of ns, with its own FA.
+	quartusDe2: {
+		faArea: 200,
+		faDelay: 86,
+		haArea: 200,
+		haDelay: 86,
+		c73Area: 800,
+		c73Delay: 278,
+		c154Area: 2200,
+		c154Delay: 454,
+		c315Area: 5500,
+		c315Delay: 570,
+		profile: 'quartusDe2',
+		units: 'leNs'
 	}
 };
 
@@ -119,6 +135,7 @@ export function keepProfile(next: Costs, current: Costs): Costs {
 	const p = current.profile;
 	if (!p) return next;
 	const set = MEASURED_COSTS[p];
-	const same = [...COST_KEYS, ...COUNTER_KEYS].every((k) => next[k] === set[k]);
+	const same =
+		[...COST_KEYS, ...COUNTER_KEYS].every((k) => next[k] === set[k]) && next.units === set.units;
 	return same ? { ...next, profile: p } : next;
 }

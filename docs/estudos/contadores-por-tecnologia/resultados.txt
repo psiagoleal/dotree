@@ -128,6 +128,12 @@ fpga termo_31_5 ice40 98 8
 fpga termo_31_5 xilinx 63 7+11-celulas-largas
 fpga termo_7_3 ice40 17 4
 fpga termo_7_3 xilinx 14 3
+nand2 3.7536000000
+portas counter_7_3 20 2
+portas full_adder 5 1
+portas half_adder 2 0
+portas pop_7_3 20 0
+portas termo_7_3 20 4
 prova pop_15_4 counter_15_4 ok
 prova pop_15_4 func_15_4 ok
 prova pop_15_4 termo_15_4 ok

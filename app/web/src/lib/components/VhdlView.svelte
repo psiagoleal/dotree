@@ -4,7 +4,7 @@
      circuit is incomplete (VHD-07). Comments follow the interface language (VHD-06). Says
      whether the DE2 board top and Quartus project are included, or why not (spec 10). -->
 <script lang="ts">
-	import type { CompressionSession, Snapshot, VhdlFile } from '#lib/core.ts';
+	import type { CompressionSession, CostProfile, Snapshot, VhdlFile } from '#lib/core.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { download } from '#lib/download.ts';
@@ -34,10 +34,12 @@
 	});
 
 	// MT-56 (VHD-12): the 7:3 follows the measured set in force; say which one and why.
-	const SET: Record<string, () => string> = {
+	// Keyed by every set, so a new one cannot be left out (MT-57).
+	const SET: Record<CostProfile, () => string> = {
 		asicSky130: m.costs_measured_asicSky130,
 		fpgaLut6: m.costs_measured_fpgaLut6,
-		fpgaLut4: m.costs_measured_fpgaLut4
+		fpgaLut4: m.costs_measured_fpgaLut4,
+		quartusDe2: m.costs_measured_quartusDe2
 	};
 	const archNote = $derived.by(() => {
 		if (!files.some((f) => f.name === 'counter_7_3.vhd')) return null;

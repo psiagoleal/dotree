@@ -54,7 +54,28 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   dominado continua calculado entre todas as soluções pedidas. Nada disso conta ajuda nem
   vai para o arquivo (AJU-16, MT-51).
 
+- **Custos da DE2 medidos no Quartus:** um quarto botão, "Quartus, DE2", aplica os custos
+  do Cyclone II EP2C35F672C6 medidos no Quartus II 13.0 Web Edition, em LE e ns, como o
+  relatório do Quartus: FA e HA com 2 LE e 0,86 ns, 7:3 com 8 LE e 2,78 ns, 15:4 com 22 LE
+  e 4,54 ns, 31:5 com 55 LE e 5,70 ns. Cada célula foi compilada entre registradores, com
+  a mediana de três sementes do *fitter*. O estudo mostra também o atraso de pino a pino,
+  dominado pelos pinos, e explica por que o app não o usa. Na DE2, o 7:3 sozinho não ganha
+  da rede de FA, mas o 15:4 e o 31:5 feitos dele são 12% e 23% mais rápidos com a mesma
+  área (GER-12, VHD-12, ADR 0007, MT-57).
+- **Custos em unidades absolutas:** um seletor no painel de custos troca A_FA e T_FA por
+  portas lógicas e ns ou por LE e ns, até 10 000. Métricas, soluções, otimizador, perfil,
+  comparação e o cabeçalho do VHDL mostram a unidade em vigor, que vai no arquivo
+  (`costs.units`). O estudo ganhou a contagem de portas (HA com 2, FA com 5, 7:3 com 20) e
+  as portas equivalentes do ASIC, que respondem por que o HA custa o mesmo que o FA nos
+  conjuntos de FPGA: numa LUT, os dois ocupam o mesmo (GER-13, ADR 0007, MT-58).
+
 ### Corrigido
+- **A nota de arquitetura do VHDL quebrava com um conjunto novo.** O mapa dos nomes dos
+  conjuntos aceitava qualquer chave e não acusou a falta da DE2; agora é tipado por
+  conjunto, e um conjunto sem nome não compila (MT-57).
+- **`medir.sh` às vezes deixava uma medida de ASIC vazia** quando todas as células rodavam
+  em paralelo. Isolada, a medida é sempre a mesma; agora ela é repetida até 3 vezes quando
+  vem vazia (MT-57).
 - **Teste instável do otimizador num perfil.** No teste, a busca do otimizador era
   simulada e terminava antes da busca do ótimo, que rodava no *worker* de verdade. Quando
   o ótimo terminava com o diálogo aberto, o painel de soluções era recriado e o diálogo

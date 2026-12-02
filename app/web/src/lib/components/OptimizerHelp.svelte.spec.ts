@@ -241,6 +241,27 @@ describe('Optimizer (AJU-14, MT-46)', () => {
 		expect(levels()).toBe(5);
 	});
 
+	it('MT-58: in gates and ns, the solutions, the options and the comparison say so', async () => {
+		const session = core.openSession(...R1);
+		expect(
+			session.setCosts({ faArea: 500, faDelay: 86, haArea: 200, haDelay: 43, units: 'gatesNs' })
+		).toBe(true);
+		session.solution(false, 'wallace').free();
+		const { d } = await opened(session);
+		d.settle[0](true, searchOptimizer(d.requests[0]));
+		await expect
+			.element(page.getByTestId('wallace-summary'))
+			.toHaveTextContent(/portas; atraso [\d,]+ ns\.$/);
+		await ask().click();
+		await show().click();
+		await expect
+			.element(page.getByTestId('optimizer-option-1'))
+			.toHaveTextContent(/área [\d,]+ portas; atraso [\d,]+ ns\.$/);
+		const head = page.getByTestId('comparison-table').getByRole('rowheader');
+		await expect.element(head.nth(0)).toHaveTextContent('Área (portas)');
+		await expect.element(head.nth(1)).toHaveTextContent('Atraso (ns)');
+	});
+
 	it('a reopened exercise shows what was revealed, uncounted', async () => {
 		const first = core.openSession(...R1);
 		first.searchOptimizer();

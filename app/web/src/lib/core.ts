@@ -104,16 +104,24 @@ export interface Costs {
 	c315Delay?: number;
 	/** MT-56: the measured set these costs are; the core refuses it when a value differs. */
 	profile?: CostProfile;
+	/** MT-58: absolute units; without them, hundredths of A_FA and T_FA. */
+	units?: CostUnits;
 }
 
+/** MT-58: logic gates or logic elements (LE) for the area, nanoseconds for the delay. */
+export type CostUnits = 'gatesNs' | 'leNs';
+export const COST_UNITS: CostUnits[] = ['gatesNs', 'leNs'];
+
 /** The measured cost sets (ADR 0006), by their name in the file. */
-export type CostProfile = 'asicSky130' | 'fpgaLut6' | 'fpgaLut4';
+export type CostProfile = 'asicSky130' | 'fpgaLut6' | 'fpgaLut4' | 'quartusDe2';
 
 /** The convention of spec 00: FA 1 A_FA and 1 T_FA, HA 0.5 and 0.5. */
 export const DEFAULT_COSTS: Costs = { faArea: 100, faDelay: 100, haArea: 50, haDelay: 50 };
 /** Each cost goes from 0.01 to 100, in hundredths. */
 export const COST_MIN = 1;
 export const COST_MAX = 10_000;
+/** MT-58: the greatest cost in absolute units, as the core's `Costs::MAX_ABSOLUTE`. */
+export const COST_MAX_ABSOLUTE = 1_000_000;
 
 /** FA, HA and the one-column counters 7:3, 15:4 and 31:5 (ADR 0005, CMP-20). */
 export type CellKind = 'fa' | 'ha' | 'c73' | 'c154' | 'c315';

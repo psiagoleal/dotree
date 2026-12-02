@@ -153,20 +153,31 @@
 	"costs_measured_asicSky130": "ASIC sky130, fast",
 	"costs_measured_fpgaLut6": "FPGA with LUT6",
 	"costs_measured_fpgaLut4": "FPGA with LUT4",
+	"costs_measured_quartusDe2": "Quartus, DE2",
 	"costs_badge_measured": "measured: {set}",
 	"costs_tip_area": "Area in multiples of the area of an FA (A_FA)",
 	"costs_tip_delay": "Delay in multiples of the delay of an FA (T_FA)",
+	"costs_units": "Units",
+	"costs_units_relative": "Relative to the FA (A_FA and T_FA)",
+	"costs_units_gatesNs": "2-input logic gates and ns",
+	"costs_units_leNs": "Logic elements (LE) and ns, as in Quartus",
+	"costs_units_changed": "Changing the units does not convert the values: type each cell's.",
+	"costs_tip_area_gates": "Area in 2-input logic gates (AND, OR, XOR and their negations)",
+	"costs_tip_area_le": "Area in logic elements (LE) of the FPGA, as in the Quartus report",
+	"costs_tip_delay_ns": "Delay in nanoseconds",
 	"costs_measured_tip_asicSky130": "sky130 hd library, typical corner, Yosys and ABC mapping by delay; the VHDL uses the 7:3 by thermometer code, without FA",
 	"costs_measured_tip_fpgaLut6": "Xilinx FPGA with LUT6 (Yosys), area in LUTs and delay in LUT levels, without routing; the VHDL uses the 7:3 described by its function alone",
 	"costs_measured_tip_fpgaLut4": "iCE40 FPGA with LUT4 (Yosys), area in LUTs and delay in LUT levels, without routing; the VHDL uses the 7:3 described by its function alone",
+	"costs_measured_tip_quartusDe2": "Cyclone II EP2C35F672C6 in Quartus II 13.0 Web Edition, area in LEs and delay in ns between registers, median of three seeds; the VHDL uses the 7:3 described by its function alone",
 	"costs_origin_default": "Origin: the default of the cost convention, each counter costing its FA network. The VHDL uses the FA networks.",
 	"costs_origin_custom": "Origin: values you typed. The VHDL uses the FA networks.",
 	"costs_origin_measured": "Origin: measured by open synthesis, {set}: {how}. Each cell was synthesized alone and divided by the FA of the same flow.",
+	"costs_origin_quartus": "Origin: measured in Quartus II 13.0 for the DE2, {set}: {how}. Each cell was compiled alone, and the values are in LE and ns, as in the Quartus report.",
 	"costs_link_convention": "Cost convention (spec 00, in Portuguese)",
 	"costs_link_set": "How this set was measured (in Portuguese)",
 	"costs_link_study": "Full study of the measured costs (in Portuguese)",
 	"costs_invalid": "Use numbers from 0.01 to 100, with at most two decimals: {fields}.",
-	"costs_note": "Each cost goes from 0.01 to 100. The costs apply to the metrics, the critical path, the comparison and the solutions of this exercise, and go in the file. The default is FA 1 and 1, HA 0.5 and 0.5. A counter with blank fields costs its FA network: the 7:3, 4 FA with 3 in series; the 15:4, 11 FA with 5 in series; the 31:5, 26 FA with 9 in series. Changing the costs is not a help and is not an undo step. The measured costs come from open synthesis; with one of them, the VHDL uses the architecture of the 7:3 that was measured, and editing a value makes the costs your own.",
+	"costs_note": "Each cost goes from 0.01 to 100 in the units relative to the FA, and up to 10,000 in gates, LE and ns. The costs apply to the metrics, the critical path, the comparison and the solutions of this exercise, and go in the file. The default is FA 1 and 1, HA 0.5 and 0.5. A counter with blank fields costs its FA network: the 7:3, 4 FA with 3 in series; the 15:4, 11 FA with 5 in series; the 31:5, 26 FA with 9 in series. Changing the costs is not a help and is not an undo step. The measured costs come from open synthesis; with one of them, the VHDL uses the architecture of the 7:3 that was measured, and editing a value makes the costs your own.",
 	"costs_applied": "Costs applied.",
 	"level_cpa": "Level {level}: CPA",
 	"result_title": "Result",
@@ -248,12 +259,14 @@
 				"input fa",
 				"input ha",
 				"input area",
-				"input delay"
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
 			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "{method}'s solution: {levels} level and the CPA; {fa} FA, {ha} HA; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "{method}'s solution: {levels} levels and the CPA; {fa} FA, {ha} HA; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "{method}'s solution: {levels} level and the CPA; {fa} FA, {ha} HA; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "{method}'s solution: {levels} levels and the CPA; {fa} FA, {ha} HA; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
@@ -265,12 +278,14 @@
 				"input fa",
 				"input ha",
 				"input area",
-				"input delay"
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
 			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "{method}'s solution: {levels} level; {fa} FA, {ha} HA; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "{method}'s solution: {levels} levels; {fa} FA, {ha} HA; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "{method}'s solution: {levels} level; {fa} FA, {ha} HA; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "{method}'s solution: {levels} levels; {fa} FA, {ha} HA; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
@@ -327,8 +342,8 @@
 	"comparison_dadda": "Dadda (classic)",
 	"comparison_parhami": "Dadda (Parhami)",
 	"comparison_wallace": "Wallace",
-	"comparison_area": "Area (A_FA)",
-	"comparison_delay": "Delay (T_FA)",
+	"comparison_area": "Area ({areaUnit})",
+	"comparison_delay": "Delay ({delayUnit})",
 	"comparison_levels": "Levels before the CPA",
 	"comparison_cpa_width": "CPA width (bits)",
 	"comparison_critical": "Cells on the critical path",
@@ -413,7 +428,7 @@
 	"error_profile_empty_column": "The output asks for 0 dots in column 2^{column}, but it will always hold at least one: a column with a dot never empties, since every cell leaves its sum in it.",
 	"profile_title": "Output profile",
 	"profile_target": "Asked for: {profile}, from the most significant column to the least. The reduction stops when no column is above the height asked for.",
-	"profile_reached": "Profile reached: area {area} A_FA, delay {delay} T_FA.",
+	"profile_reached": "Profile reached: area {area} {areaUnit}, delay {delay} {delayUnit}.",
 	"profile_over": "Not yet: {columns}.",
 	"profile_over_column": "column 2^{column} has {height}, the profile asks for {target}",
 	"profile_pending": "Conclude the level to check the profile.",
@@ -440,11 +455,19 @@
 	"optimal_rule": "The optimal solution comes from a search: among the circuits of FA and HA that reach the profile, the one with the least area and, among those, the least delay. Each cell takes the earliest ready dots of its column.",
 	"optimal_summary": [
 		{
-			"declarations": ["input levels", "input fa", "input ha", "input area", "input delay"],
+			"declarations": [
+				"input levels",
+				"input fa",
+				"input ha",
+				"input area",
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
+			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "Optimal solution: {levels} level; {fa} FA, {ha} HA; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "Optimal solution: {levels} levels; {fa} FA, {ha} HA; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "Optimal solution: {levels} level; {fa} FA, {ha} HA; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "Optimal solution: {levels} levels; {fa} FA, {ha} HA; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
@@ -524,25 +547,41 @@
 	"optimizer_title": "Optimizer: non-dominated options",
 	"optimizer_rule": "The optimizer searches circuits of FA and HA, and of counters when they cost less than the FA network that replaces them, measured with the costs in force, and shows the non-dominated ones: no other has area and delay both lower or equal, with one of them lower. Each cell uses the earliest ready points of its column.",
 	"optimizer_mode_exact": "Exact search: up to the largest area among Dadda, Dadda (Parhami), Wallace and the heuristic, no circuit is better than these options.",
-	"optimizer_mode_exact_up_to": "Exact search up to {area} A_FA, where it reached its limit of tries; above that, the options come from the heuristic.",
+	"optimizer_mode_exact_up_to": "Exact search up to {area} {areaUnit}, where it reached its limit of tries; above that, the options come from the heuristic.",
 	"optimizer_mode_heuristic": "Heuristic: the matrix is too large for the exact search. The options come from level-by-level rules (Dadda's or Wallace's targets, with more or fewer FA) and from the solutions of Dadda, Dadda (Parhami) and Wallace.",
 	"optimizer_option": [
 		{
-			"declarations": ["input n", "input levels", "input cells", "input area", "input delay"],
+			"declarations": [
+				"input n",
+				"input levels",
+				"input cells",
+				"input area",
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
+			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "Option {n}: {levels} level; {cells}; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "Option {n}: {levels} levels; {cells}; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "Option {n}: {levels} level; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "Option {n}: {levels} levels; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
 	"optimizer_option_cpa": [
 		{
-			"declarations": ["input n", "input levels", "input cells", "input area", "input delay"],
+			"declarations": [
+				"input n",
+				"input levels",
+				"input cells",
+				"input area",
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
+			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "Option {n}: {levels} level and the CPA; {cells}; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "Option {n}: {levels} levels and the CPA; {cells}; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "Option {n}: {levels} level and the CPA; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "Option {n}: {levels} levels and the CPA; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
@@ -565,21 +604,37 @@
 	"optimizer_preference_rule": "In every column, from the first level, the largest compressor of the preference that fits the free points; an HA only when the column is still over Wallace's target. The circuit is shown even when it is worse than the optimizer's options.",
 	"optimizer_preferred": [
 		{
-			"declarations": ["input name", "input levels", "input cells", "input area", "input delay"],
+			"declarations": [
+				"input name",
+				"input levels",
+				"input cells",
+				"input area",
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
+			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "Preference (largest compressor first, {name}): {levels} level; {cells}; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "Preference (largest compressor first, {name}): {levels} levels; {cells}; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "Preference (largest compressor first, {name}): {levels} level; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "Preference (largest compressor first, {name}): {levels} levels; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
 	"optimizer_preferred_cpa": [
 		{
-			"declarations": ["input name", "input levels", "input cells", "input area", "input delay"],
+			"declarations": [
+				"input name",
+				"input levels",
+				"input cells",
+				"input area",
+				"input delay",
+				"input areaUnit",
+				"input delayUnit"
+			],
 			"selectors": ["levels"],
 			"match": {
-				"levels=1": "Preference (largest compressor first, {name}): {levels} level and the CPA; {cells}; area {area} A_FA; delay {delay} T_FA.",
-				"levels=*": "Preference (largest compressor first, {name}): {levels} levels and the CPA; {cells}; area {area} A_FA; delay {delay} T_FA."
+				"levels=1": "Preference (largest compressor first, {name}): {levels} level and the CPA; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}.",
+				"levels=*": "Preference (largest compressor first, {name}): {levels} levels and the CPA; {cells}; area {area} {areaUnit}; delay {delay} {delayUnit}."
 			}
 		}
 	],
@@ -620,5 +675,10 @@
 				"count=*": "optimizer option applied: {count} times"
 			}
 		}
-	]
+	],
+	"units_area_relative": "A_FA",
+	"units_delay_relative": "T_FA",
+	"units_area_gates": "gates",
+	"units_area_le": "LE",
+	"units_delay_ns": "ns"
 }

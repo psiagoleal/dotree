@@ -98,17 +98,20 @@ válido.
 - **VHD-12** — QUANDO os custos em vigor forem um conjunto medido (GER-12, ADR 0006), o
   sistema DEVE gerar o `counter_7_3` com a arquitetura que foi medida para aquele conjunto,
   com as mesmas portas: `termometro` (sem FA, por código termômetro) para ASIC sky130 e
-  `funcional` (só a soma, com `numeric_std`) para FPGA com LUT6 e com LUT4. O 15:4 e o 31:5
+  `funcional` (só a soma, com `numeric_std`) para FPGA com LUT6, com LUT4 e para a DE2 no
+  Quartus (MT-57). O 15:4 e o 31:5
   continuam feitos de dois contadores menores e FA, e portanto do 7:3 medido, como no
   estudo. O comentário do `counter_7_3` e uma linha do cabeçalho do topo DEVEM dizer o
   conjunto e o endereço do estudo. Sem conjunto (padrão ou custos digitados), o 7:3 é a
-  rede de FA de VHD-11. A interface DEVE dizer, no painel do VHDL, qual arquitetura sai e
-  por quê, com link para o estudo e para esta spec.
+  rede de FA de VHD-11. As métricas e os custos do cabeçalho vão nas unidades dos custos
+  (GER-13): $A_{FA}$ e $T_{FA}$, portas e ns, ou LE e ns. A interface DEVE dizer, no painel
+  do VHDL, qual arquitetura sai e por quê, com link para o estudo e para esta spec.
   *Prova:* testes do núcleo `cost_profiles` (arquitetura por conjunto, cabeçalho, ASCII);
-  casos `c73_<conjunto>`, `c154_<conjunto>` e `c315_<conjunto>` para `asic`, `lut6` e
-  `lut4`, todos corretos no GHDL e no ModelSim ASE 10.1d sem avisos, e `c73_asic_quebrado`
-  (o `y1` do termômetro errado) acusado com 56 de 128 errados; testes de componente e de
-  ponta a ponta da nota do painel.
+  teste `cost_units` (cabeçalho em portas, LE e ns); casos `c73_<conjunto>`,
+  `c154_<conjunto>` e `c315_<conjunto>` para `asic`, `lut6`, `lut4` e `de2`, todos corretos
+  no GHDL e no ModelSim ASE 10.1d sem avisos, e `c73_asic_quebrado` (o `y1` do termômetro
+  errado) acusado com 56 de 128 errados; testes de componente e de ponta a ponta da nota
+  do painel.
 
 ## Compatibilidade com ferramentas
 

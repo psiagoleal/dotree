@@ -52,6 +52,14 @@ describe('ProfileStatus (CMP-19, AJU-12)', () => {
 		await expect
 			.element(page.getByTestId('profile-reached'))
 			.toHaveTextContent('Perfil atingido: área 3 A_FA, atraso 1 T_FA.');
+		// MT-58: in LE and ns, three FA of 2 LE and 0,86 ns.
+		expect(
+			session.setCosts({ faArea: 200, faDelay: 86, haArea: 200, haDelay: 86, units: 'leNs' })
+		).toBe(true);
+		await status(session);
+		await expect
+			.element(page.getByTestId('profile-reached').last())
+			.toHaveTextContent('Perfil atingido: área 6 LE, atraso 0,86 ns.');
 	});
 
 	it('a pending cell leaves the level open', async () => {

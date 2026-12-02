@@ -154,6 +154,35 @@ describe('CostSettings (GER-12)', () => {
 		await expect.element(field('Área do 7:3')).toHaveValue('');
 	});
 
+	it('MT-57: the DE2 set in Quartus applies in LE and ns, and says where it came from', async () => {
+		// R2: 13 FA and 4 HA, all of 2 LE: 34 LE.
+		const session = r2Levels(core, 3);
+		session.closeWithCpa();
+		render(Compression, { session, view: 'dots', ...R1_WIDTH });
+		await openCosts();
+		await page.getByRole('button', { name: 'Quartus, DE2' }).click();
+		expect(session.costs()).toEqual(MEASURED_COSTS.quartusDe2);
+		expect(session.costs().units).toBe('leNs');
+		await expect.element(metrics()).toHaveTextContent(/Área\s*34\s*LE/);
+		await expect.element(metrics()).toHaveTextContent(/Atraso\s*[\d,]+\s*ns/);
+		await expect.element(field('Atraso do FA')).toHaveValue('0,86');
+		await expect.element(page.getByRole('combobox', { name: 'Unidades' })).toHaveValue('leNs');
+		await expect
+			.element(page.getByTestId('costs-badge'))
+			.toHaveTextContent('medidos: Quartus, DE2');
+		await expect
+			.element(page.getByTestId('costs-origin'))
+			.toHaveTextContent(/^Origem: medidos no Quartus II 13\.0 para a DE2/);
+		await expect
+			.element(page.getByRole('link', { name: 'Como este conjunto foi medido' }))
+			.toHaveAttribute('href', studySet('quartusDe2'));
+		// The same numbers in A_FA are not the set: they become the user's own.
+		await page.getByRole('combobox', { name: 'Unidades' }).selectOptions('relative');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		expect(session.costs().profile).toBeUndefined();
+		expect(session.costs().units).toBeUndefined();
+	});
+
 	it('MT-55: the measured buttons are off below 768 px, like the fields', async () => {
 		render(CostSettings, { costs: DEFAULT_COSTS, onchange: () => true, readOnly: true });
 		await openCosts();
@@ -185,6 +214,63 @@ describe('CostSettings (GER-12)', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'ASIC sky130, rápido' }))
 			.toHaveAttribute('aria-pressed', 'false');
+	});
+
+	it('MT-58: costs in gates and ns are summed in those units, everywhere they show', async () => {
+		// R2: 13 FA and 4 HA; with FA 5 gates and 0,86 ns and HA 2 gates and 0,86 ns,
+		// 13 × 5 + 4 × 2 = 73 gates; 6 FA deep in T_FA... the delays follow the readiness.
+		const session = r2Levels(core, 3);
+		session.closeWithCpa();
+		render(Compression, { session, view: 'dots', ...R1_WIDTH });
+		await openCosts();
+		const units = page.getByRole('combobox', { name: 'Unidades' });
+		await expect.element(units).toHaveValue('relative');
+		await units.selectOptions('gatesNs');
+		await expect
+			.element(
+				page.getByText('Trocar a unidade não converte os valores: digite os de cada célula.')
+			)
+			.toBeVisible();
+		await setField('Área do FA', '5');
+		await setField('Atraso do FA', '0,86');
+		await setField('Área do HA', '2');
+		await setField('Atraso do HA', '0,86');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		await expect.element(metrics()).toHaveTextContent(/Área\s*73\s*portas/);
+		await expect.element(metrics()).toHaveTextContent(/Atraso\s*[\d,]+\s*ns/);
+		expect(session.costs()).toEqual({
+			faArea: 500,
+			faDelay: 86,
+			haArea: 200,
+			haDelay: 86,
+			units: 'gatesNs'
+		});
+		// Absolute values go above 100: a 7:3 of 130 gates.
+		await setField('Área do 7:3', '130');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		expect(session.costs().c73Area).toBe(13_000);
+		// Back to the FA's units: 130 is above 100 there, and is refused.
+		await units.selectOptions('relative');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(/Área do FA|Área do 7:3/);
+		expect(session.costs().units).toBe('gatesNs');
+	});
+
+	it('MT-58: LE and ns show in the column headers, and restore goes back to A_FA', async () => {
+		const session = r2Levels(core, 3);
+		session.closeWithCpa();
+		render(Compression, { session, view: 'dots', ...R1_WIDTH });
+		await openCosts();
+		await page.getByRole('combobox', { name: 'Unidades' }).selectOptions('leNs');
+		const costs = page.getByTestId('costs');
+		await expect.element(costs).toHaveTextContent(/Área \(LE\)/);
+		await expect.element(costs).toHaveTextContent(/Atraso \(ns\)/);
+		await setField('Área do FA', '2');
+		await page.getByRole('button', { name: 'Aplicar custos' }).click();
+		await expect.element(metrics()).toHaveTextContent(/LE/);
+		await page.getByRole('button', { name: 'Restaurar o padrão' }).click();
+		expect(session.costs()).toEqual(DEFAULT_COSTS);
+		await expect.element(page.getByRole('combobox', { name: 'Unidades' })).toHaveValue('relative');
 	});
 
 	it('MT-56: each set and each column says what it is in a tooltip', async () => {

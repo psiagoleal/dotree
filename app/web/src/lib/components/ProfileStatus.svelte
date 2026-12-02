@@ -3,6 +3,7 @@
      the student's circuit reached it and, then, its area and delay. The name of the known
      block is a counted help on request (AJU-12), shown again uncounted once revealed. -->
 <script lang="ts">
+	import { unitNames } from '#lib/units.ts';
 	import { untrack } from 'svelte';
 	import type { Block, CompressionSession, Snapshot } from '#lib/core.ts';
 	import { formatHundredths } from '#lib/levels.ts';
@@ -70,7 +71,8 @@
 		<p class="reached" role="status" data-testid="profile-reached">
 			{m.profile_reached({
 				area: hundredths(snap.metrics.area),
-				delay: hundredths(snap.metrics.delay)
+				delay: hundredths(snap.metrics.delay),
+				...unitNames(snap.costs.units)
 			})}
 		</p>
 	{:else if over.length > 0}

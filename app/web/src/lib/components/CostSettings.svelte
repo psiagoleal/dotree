@@ -4,7 +4,15 @@
      counted, and they do not enter the undo history. The metrics, the comparison and the
      solutions follow them; the exercise file keeps them. -->
 <script lang="ts">
-	import { DEFAULT_COSTS, type Costs } from '#lib/core.ts';
+	import {
+		COST_MAX,
+		COST_MAX_ABSOLUTE,
+		COST_UNITS,
+		DEFAULT_COSTS,
+		type CostUnits,
+		type Costs
+	} from '#lib/core.ts';
+	import Unit from './Unit.svelte';
 	import {
 		COST_KEYS,
 		COUNTER_KEYS,
@@ -59,10 +67,28 @@
 	// (restore, another exercise); typing changes only the fields until "Apply".
 	let fields = $state<Record<Key, string>>(fill(DEFAULT_COSTS));
 	let refusal = $state<string | null>(null);
+	// MT-58: the units of the fields, applied with them.
+	let unitsField = $state<'relative' | CostUnits>('relative');
 	$effect.pre(() => {
 		fields = fill(costs);
+		unitsField = costs.units ?? 'relative';
 		refusal = null;
 	});
+	const chosenUnits = $derived(unitsField === 'relative' ? undefined : unitsField);
+	const max = $derived(chosenUnits ? COST_MAX_ABSOLUTE : COST_MAX);
+	const UNITS_LABEL: Record<'relative' | CostUnits, () => string> = {
+		relative: m.costs_units_relative,
+		gatesNs: m.costs_units_gatesNs,
+		leNs: m.costs_units_leNs
+	};
+	const tipArea = $derived(
+		chosenUnits === 'gatesNs'
+			? m.costs_tip_area_gates()
+			: chosenUnits === 'leNs'
+				? m.costs_tip_area_le()
+				: m.costs_tip_area()
+	);
+	const tipDelay = $derived(chosenUnits ? m.costs_tip_delay_ns() : m.costs_tip_delay());
 
 	/** A counter field is blank while the counter follows its FA network. */
 	function fill(c: Costs): Record<Key, string> {
@@ -81,11 +107,11 @@
 		};
 	}
 
-	const parsed = $derived(COST_KEYS.map((k) => [k, parseCost(fields[k])] as const));
+	const parsed = $derived(COST_KEYS.map((k) => [k, parseCost(fields[k], max)] as const));
 	// Blank counter fields are valid: no cost of their own.
 	const parsedCounters = $derived(
 		COUNTER_KEYS.filter((k) => fields[k].trim() !== '').map(
-			(k) => [k, parseCost(fields[k])] as const
+			(k) => [k, parseCost(fields[k], max)] as const
 		)
 	);
 	const invalid = $derived(
@@ -125,10 +151,8 @@
 			return;
 		}
 		// The set in force stays only while every value is still its own (MT-56).
-		const next = keepProfile(
-			Object.fromEntries([...parsed, ...parsedCounters]) as unknown as Costs,
-			costs
-		);
+		const values = Object.fromEntries([...parsed, ...parsedCounters]) as unknown as Costs;
+		const next = keepProfile(chosenUnits ? { ...values, units: chosenUnits } : values, costs);
 		refusal = onchange(next)
 			? null
 			: m.costs_invalid({ fields: COST_KEYS.map((k) => LABEL[k]()).join(', ') });
@@ -143,13 +167,15 @@
 	const MEASURED_LABEL: Record<CostProfile, () => string> = {
 		asicSky130: m.costs_measured_asicSky130,
 		fpgaLut6: m.costs_measured_fpgaLut6,
-		fpgaLut4: m.costs_measured_fpgaLut4
+		fpgaLut4: m.costs_measured_fpgaLut4,
+		quartusDe2: m.costs_measured_quartusDe2
 	};
 	// MT-56: a tooltip with the method of each set, and the origin of the costs in force.
 	const MEASURED_TIP: Record<CostProfile, () => string> = {
 		asicSky130: m.costs_measured_tip_asicSky130,
 		fpgaLut6: m.costs_measured_tip_fpgaLut6,
-		fpgaLut4: m.costs_measured_tip_fpgaLut4
+		fpgaLut4: m.costs_measured_tip_fpgaLut4,
+		quartusDe2: m.costs_measured_tip_quartusDe2
 	};
 	const origin = $derived(costOrigin(costs));
 	function useMeasured(k: CostProfile) {
@@ -172,13 +198,24 @@
 	</summary>
 	<form onsubmit={apply} aria-describedby={`${id}-note`}>
 		<div class="fields" role="group" aria-label={m.costs_title()}>
+			<div class="units">
+				<label for={`${id}-units`}>{m.costs_units()}</label>
+				<select id={`${id}-units`} bind:value={unitsField} disabled={readOnly}>
+					{#each ['relative', ...COST_UNITS] as const as u (u)}
+						<option value={u}>{UNITS_LABEL[u]()}</option>
+					{/each}
+				</select>
+			</div>
+			{#if chosenUnits !== costs.units}
+				<p class="note">{m.costs_units_changed()}</p>
+			{/if}
 			<div class="grid">
 				<span></span>
-				<span class="head" aria-hidden="true" title={m.costs_tip_area()}
-					>{m.metric_area()} (A<sub>FA</sub>)</span
+				<span class="head" aria-hidden="true" title={tipArea}
+					>{m.metric_area()} (<Unit kind="area" units={chosenUnits} />)</span
 				>
-				<span class="head" aria-hidden="true" title={m.costs_tip_delay()}
-					>{m.metric_delay()} (T<sub>FA</sub>)</span
+				<span class="head" aria-hidden="true" title={tipDelay}
+					>{m.metric_delay()} (<Unit kind="delay" units={chosenUnits} />)</span
 				>
 				<span class="kind" aria-hidden="true">FA</span>
 				{#each ['faArea', 'faDelay'] as const as k (k)}
@@ -237,7 +274,7 @@
 					>{m.costs_link_convention()}</a
 				>
 			{:else}
-				{m.costs_origin_measured({
+				{(origin === 'quartusDe2' ? m.costs_origin_quartus : m.costs_origin_measured)({
 					set: MEASURED_LABEL[origin](),
 					how: MEASURED_TIP[origin]()
 				})}
@@ -343,6 +380,16 @@
 		align-items: center;
 		gap: var(--space-2);
 		font-size: 0.9rem;
+	}
+	.units {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2);
+	}
+	.units select {
+		font: inherit;
+		max-width: 100%;
 	}
 	.buttons {
 		display: flex;

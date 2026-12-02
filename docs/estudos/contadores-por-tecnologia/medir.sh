@@ -14,6 +14,8 @@
 #   prova <a> <b> ok|FALHOU               equivalencia formal (SAT), todas as entradas
 #   asic <top> <roteiro> <area> <atraso>  area em um^2 e atraso em ps (stime do ABC)
 #   fpga <top> <familia> <luts> <niveis>  LUTs e LUTs no caminho mais longo, sem carry
+#   portas <top> <portas> <inversores>    portas de 2 entradas (MT-57), so FA, HA e 7:3
+#   nand2 <area>                           area do NAND2 da sky130, em um^2 (porta equivalente)
 set -uo pipefail
 E=/e
 L=$E/sky130_hd_tt.lib
@@ -49,8 +51,12 @@ prova() {  # $1 = referencia funcional, $2 = circuito
 asic() {
   for r in $E/abc/r*.abc; do
     sc=$(tr -d '\n' < "$r" | sed 's/; /;/g; s/ /,/g')
-    st=$(yosys -m ghdl -p "$(le "$1"); synth -flatten -top $1; abc -liberty $L -script +$sc" 2>&1 \
-      | limpa | grep -E 'Area =.*Delay =' | tail -1)
+    # Com tudo em paralelo, o ABC as vezes nao devolve a linha; isolado, e sempre a mesma.
+    for _ in 1 2 3; do
+      st=$(yosys -m ghdl -p "$(le "$1"); synth -flatten -top $1; abc -liberty $L -script +$sc" \
+        2>&1 | limpa | grep -E 'Area =.*Delay =' | tail -1)
+      [[ -n $st ]] && break
+    done
     echo "asic $1 $(basename "$r" .abc) $(sed -E 's/.*Area = *([0-9.]+).*Delay = *([0-9.]+).*/\1 \2/' <<<"$st")"
   done
 }
@@ -66,6 +72,17 @@ fpga() {
     [[ $outras == 0 ]] || niv="$niv+$outras-celulas-largas"
     echo "fpga $1 $fam $luts $niv"
   done
+}
+
+# MT-57: o menor numero de portas de 2 entradas (AND, OR, XOR e as negadas, cada uma com
+# area 1 em portas.lib; o inversor fica a parte). O &deepsyn do ABC acha o minimo nas celulas
+# pequenas em segundos (limite de 10 s cada); nas maiores, passa de 10 minutos, e elas ficam de fora.
+portas() {
+  local sc="strash;&get,-n;&deepsyn,-T,10,-S,1;&put;dch,-f;map,-a;topo"
+  yosys -q -m ghdl -p "$(le "$1"); synth -flatten -top $1; abc -liberty $E/portas.lib \
+    -script +$sc; opt_clean; tee -o /dev/stdout stat" 2>&1 | limpa \
+    | awk -v t="$1" '$2 ~ /^(AND2|NAND2|OR2|NOR2|XOR2|XNOR2)$/ {p += $1} $2 == "INV" {i += $1}
+                     END {print "portas", t, p + 0, i + 0}'
 }
 
 {
@@ -84,5 +101,9 @@ fpga() {
     [[ $t == termo_errado ]] && continue
     { asic "$t"; fpga "$t"; } &
   done
+  awk '/cell \("sky130_fd_sc_hd__nand2_1"\)/ {c = 1} c && /area :/ {sub(/;/, "", $3); print "nand2", $3; exit}' $L
   wait
+  # Uma de cada vez, depois das outras: o &deepsyn tem limite de tempo, e disputar a CPU
+  # muda o que ele acha.
+  for t in full_adder half_adder counter_7_3 termo_7_3 pop_7_3; do portas "$t"; done
 } | sort
