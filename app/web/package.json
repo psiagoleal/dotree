@@ -1,7 +1,7 @@
 {
 	"name": "dotree-web",
 	"private": true,
-	"version": "0.3.0",
+	"version": "0.4.0",
 	"type": "module",
 	"scripts": {
 		"dev": "pnpm run gen && vite dev",
@@ -17,7 +17,8 @@
 		"format": "prettier --write .",
 		"test": "pnpm run gen && vitest --run",
 		"test:unit": "vitest",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"videos": "bash videos/gerar.sh"
 	},
 	"devDependencies": {
 		"@axe-core/playwright": "^4.14.0",

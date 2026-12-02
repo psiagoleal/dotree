@@ -7,22 +7,24 @@
 > didática para treinar a intuição em árvores de redução (Wallace, Dadda).
 
 [![CI](https://github.com/psiagoleal/dotree/actions/workflows/ci.yml/badge.svg)](https://github.com/psiagoleal/dotree/actions/workflows/ci.yml)
-![version](https://img.shields.io/badge/version-0.3.0-blue)
+![version](https://img.shields.io/badge/version-0.4.0-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 **No ar:** <https://psiagoleal.github.io/dotree/> — sempre o que está no `main`. Última
-versão marcada: 0.3.0.
+versão marcada: 0.4.0, com um vídeo de cada funcionalidade nos
+[anexos da release](https://github.com/psiagoleal/dotree/releases/tag/v0.4.0).
 
 *Interface em português e inglês. Tudo roda no navegador: nenhum dado sai do seu
 computador.*
 
 ## Estado
 
-A v0.3.0 soma à v0.2 (constante aditiva, soluções de Dadda e de Wallace aplicáveis,
-comparação, tabela de alturas, placa DE2 e perfil de alturas com solução ótima) a solução
-Dadda (Parhami), os contadores 7:3, 15:4 e 31:5, custos configuráveis, limites de até 32 bits por
-variável e 1024 pontos com zoom, e o otimizador, com as opções não dominadas em área e
-atraso.
+A v0.4.0 soma à v0.3 (solução Dadda (Parhami), contadores 7:3 e 15:4, custos
+configuráveis, limites de até 32 bits por variável e 1024 pontos com zoom, e o otimizador,
+com as opções não dominadas em área e atraso) a compressão preferida no otimizador, o
+contador 31:5, a comparação melhorada e custos medidos por síntese: ASIC sky130, FPGA com
+LUT6 e LUT4 e a placa DE2 no Quartus II 13.0, também em unidades absolutas (portas ou LE e
+ns).
 O contrato é uma spec só, viva ([`docs/specs/`](docs/specs/README.md), ADR
 [0004](docs/adr/0004-spec-viva-e-referencias-publicas.md)); o que vem depois está em
 [`docs/plano-pos-v0.1.md`](docs/plano-pos-v0.1.md) e no painel
@@ -149,6 +151,13 @@ pnpm --dir app/web run check && pnpm --dir app/web run lint && pnpm --dir app/we
 BASE_PATH=/dotree pnpm --dir app/web run build && BASE_PATH=/dotree pnpm --dir app/web run test:e2e
 ```
 
+Vídeos de cada funcionalidade, gravados pelo Playwright a partir de um roteiro
+(`app/web/videos/roteiro.ts`), em `app/web/videos/saida` (MP4 se houver `ffmpeg`):
+
+```bash
+cd app/web && pnpm run videos   # de dentro de app/web, para o Corepack achar a versão do pnpm
+```
+
 Com Docker:
 
 ```bash
@@ -159,7 +168,7 @@ docker run --rm -p 8080:8080 dotree    # http://localhost:8080
 Ou a imagem publicada de cada versão:
 
 ```bash
-docker run --rm -p 8080:8080 ghcr.io/psiagoleal/dotree:0.3.0
+docker run --rm -p 8080:8080 ghcr.io/psiagoleal/dotree:0.4.0
 ```
 
 ## Estrutura de diretórios
