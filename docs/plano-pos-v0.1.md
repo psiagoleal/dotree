@@ -732,6 +732,23 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
   - Interface: a origem dos custos com links, dicas nos botões e nas colunas, a nota da
     arquitetura no painel do VHDL e links para as specs 06 e 03.
 
+### MT-57: Custos da DE2 no Quartus
+- **Objetivo:** pedido do orientador (2026-12-01): custos de área e tempo da síntese no
+  Quartus para a DE2, ao lado dos já medidos (ADR 0007).
+- **Depende de:** MT-56
+- **Feito (2026-12-01):** `quartus.sh` compila as 13 variantes do estudo no Quartus II 13.0
+  (EP2C35F672C6), sozinhas (LEs e atraso de pino a pino) e entre registradores (atraso da
+  célula), com três sementes. Conjunto `quartusDe2` em LE e ns com o 7:3 funcional; casos
+  `c73_de2`, `c154_de2` e `c315_de2` corretos no GHDL e no ModelSim. Contagem de portas e
+  portas equivalentes do ASIC no `medir.sh`.
+
+### MT-58: Custos em unidades absolutas
+- **Objetivo:** pedido do orientador (2026-12-01): dar área e atraso relativos ao FA, como
+  antes, ou em portas lógicas e ns, como a síntese responde (GER-13, ADR 0007).
+- **Depende de:** MT-57
+- **Feito (2026-12-01):** `Costs.units` (`gatesNs` ou `leNs`), teto de 10 000, seletor no
+  painel sem conversão, a unidade em toda área e todo atraso mostrados e no VHDL.
+
 ### MT-53: Interface em etapas
 - **Objetivo:** versão enxuta: uma barra de etapas (Expressão → Matriz → Redução →
   Soluções e otimizador → Comparação → Verificação e VHDL) que navega pela página atual.

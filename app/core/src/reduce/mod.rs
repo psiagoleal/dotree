@@ -61,6 +61,26 @@ pub struct Costs {
     /// VHDL can be the measured circuit (VHD-12). Valid only while the values are the set's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<CostProfile>,
+    /// The units of the values (MT-58): none for hundredths of `A_FA` and `T_FA`, as
+    /// before; otherwise hundredths of what a synthesis report gives. The metrics are sums
+    /// of the cells either way, in the same units.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub units: Option<CostUnits>,
+}
+
+/// Absolute units of the costs (MT-58): area in logic gates of 2 inputs or in logic
+/// elements (LE) of an FPGA, delay in nanoseconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum CostUnits {
+    /// Logic gates and nanoseconds.
+    GatesNs,
+    /// Logic elements (LE) and nanoseconds, as Quartus reports them.
+    LeNs,
+}
+
+impl CostUnits {
+    pub const ALL: [CostUnits; 2] = [CostUnits::GatesNs, CostUnits::LeNs];
 }
 
 /// A set of costs measured by open synthesis (MT-55, MT-56, ADR 0006). The values come from
@@ -76,26 +96,32 @@ pub enum CostProfile {
     FpgaLut6,
     /// iCE40 LUT4, LUTs and LUT levels; the 7:3 described by its function.
     FpgaLut4,
+    /// The DE2 (Cyclone II EP2C35F672C6) in Quartus II 13.0 (MT-57), in hundredths of logic
+    /// elements and of nanoseconds between registers, the median of three fitter seeds;
+    /// the 7:3 described by its function.
+    QuartusDe2,
 }
 
 impl CostProfile {
-    pub const ALL: [CostProfile; 3] = [
+    pub const ALL: [CostProfile; 4] = [
         CostProfile::AsicSky130,
         CostProfile::FpgaLut6,
         CostProfile::FpgaLut4,
+        CostProfile::QuartusDe2,
     ];
 
     /// The measured costs, in hundredths, with this set as their profile.
     pub fn costs(self) -> Costs {
-        // [ha, c73, c154, c315], area and delay.
-        let [ha, c73, c154, c315] = match self {
-            CostProfile::AsicSky130 => [(87, 52), (620, 169), (2080, 306), (4686, 478)],
-            CostProfile::FpgaLut6 => [(100, 100), (250, 200), (750, 400), (1850, 600)],
-            CostProfile::FpgaLut4 => [(100, 100), (400, 300), (1150, 500), (2700, 700)],
+        // [fa, ha, c73, c154, c315], area and delay.
+        let [fa, ha, c73, c154, c315] = match self {
+            CostProfile::AsicSky130 => [(100, 100), (87, 52), (620, 169), (2080, 306), (4686, 478)],
+            CostProfile::FpgaLut6 => [(100, 100), (100, 100), (250, 200), (750, 400), (1850, 600)],
+            CostProfile::FpgaLut4 => [(100, 100), (100, 100), (400, 300), (1150, 500), (2700, 700)],
+            CostProfile::QuartusDe2 => [(200, 86), (200, 86), (800, 278), (2200, 454), (5500, 570)],
         };
         Costs {
-            fa_area: 100,
-            fa_delay: 100,
+            fa_area: fa.0,
+            fa_delay: fa.1,
             ha_area: ha.0,
             ha_delay: ha.1,
             c73_area: Some(c73.0),
@@ -105,6 +131,10 @@ impl CostProfile {
             c315_area: Some(c315.0),
             c315_delay: Some(c315.1),
             profile: Some(self),
+            units: match self {
+                CostProfile::QuartusDe2 => Some(CostUnits::LeNs),
+                _ => None,
+            },
         }
     }
 }
@@ -123,6 +153,7 @@ impl Default for Costs {
             c315_area: None,
             c315_delay: None,
             profile: None,
+            units: None,
         }
     }
 }
@@ -133,8 +164,12 @@ impl Costs {
     pub const MIN: u32 = 1;
     /// Greatest value of a cost: 100.
     pub const MAX: u32 = 10_000;
+    /// Greatest value of a cost in absolute units (MT-58): 10 000, room for a 31:5 of
+    /// hundreds of gates.
+    pub const MAX_ABSOLUTE: u32 = 1_000_000;
 
-    /// Every cost given within [`Costs::MIN`] and [`Costs::MAX`].
+    /// Every cost given within [`Costs::MIN`] and [`Costs::max`] (MT-58: [`Costs::MAX_ABSOLUTE`]
+    /// in absolute units).
     pub fn is_valid(&self) -> bool {
         [self.fa_area, self.fa_delay, self.ha_area, self.ha_delay]
             .into_iter()
@@ -150,8 +185,17 @@ impl Costs {
                 .into_iter()
                 .flatten(),
             )
-            .all(|v| (Costs::MIN..=Costs::MAX).contains(&v))
+            .all(|v| (Costs::MIN..=self.max()).contains(&v))
             && self.profile.is_none_or(|p| *self == p.costs())
+    }
+
+    /// Greatest value of a cost in the units of these costs.
+    pub fn max(&self) -> u32 {
+        if self.units.is_some() {
+            Costs::MAX_ABSOLUTE
+        } else {
+            Costs::MAX
+        }
     }
 
     /// Area of a cell. A 7:3 is 4 FA, a 15:4 is 11 FA and a 31:5 is 26 FA unless given its

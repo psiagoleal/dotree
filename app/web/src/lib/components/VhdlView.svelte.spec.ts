@@ -127,6 +127,16 @@ describe('VhdlView (VHD-05, VHD-07, VHD-08)', () => {
 		expect(container.querySelector('pre[data-file="counter_7_3.vhd"]')!.textContent).toContain(
 			'architecture funcional of counter_7_3 is'
 		);
+		// MT-57: the DE2 in Quartus, the same function, and the metrics in LE and ns.
+		expect(s.setCosts(MEASURED_COSTS.quartusDe2)).toBe(true);
+		await rerender({ session: s, snap: s.snapshot() });
+		await expect
+			.element(arch)
+			.toHaveTextContent(
+				/descrito só pela função, a arquitetura medida para os custos Quartus, DE2/
+			);
+		const top = container.querySelector('pre[data-file="dotree_circuito.vhd"]')!.textContent!;
+		expect(top).toContain('area 8 LE; atraso 2,78 ns');
 	});
 
 	it('MT-56: no 7:3, no note on its architecture', async () => {

@@ -303,13 +303,15 @@ fn main() {
     }
     // VHD-12 (MT-56): with a measured set, the 7:3 is the measured architecture, and the
     // 15:4 and the 31:5 are made of it: the thermometer for the ASIC, the function for the
-    // FPGA. Each set on the 7:3, the 15:4 and the 31:5.
+    // FPGA and the DE2. Each set on the 7:3, the 15:4 and the 31:5.
     let src31 = "A+B+C+D+E+F+G+H + AB+AC+AD+AE+AF+AG+AH + BC+BD+BE+BF+BG+BH \
                  + CD+CE+CF+CG+CH + DE+DF+DG+DH + EF";
     for (tag, p) in [
         ("asic", CostProfile::AsicSky130),
         ("lut6", CostProfile::FpgaLut6),
         ("lut4", CostProfile::FpgaLut4),
+        // MT-57: the DE2 in Quartus, in LE and ns (MT-58), with the function's 7:3.
+        ("de2", CostProfile::QuartusDe2),
     ] {
         for (kind, n) in [("c73", 7), ("c154", 15), ("c315", 31)] {
             let (src, vars): (String, Vec<(char, u32)>) = if n == 31 {

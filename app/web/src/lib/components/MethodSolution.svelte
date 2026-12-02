@@ -6,6 +6,7 @@
      untouched (AJU-03) until the student, having seen the levels, asks to use it (AJU-09).
      A reopened exercise shows what was already revealed, uncounted (SAL-02). -->
 <script lang="ts">
+	import { unitNames } from '#lib/units.ts';
 	import { untrack } from 'svelte';
 	import type { CompressionSession, Method, Snapshot } from '#lib/core.ts';
 	import { STAGE_KEY, methodTexts } from '#lib/methods.ts';
@@ -91,7 +92,8 @@
 			fa: s.metrics.fa,
 			ha: s.metrics.ha,
 			area: hundredths(s.metrics.area),
-			delay: hundredths(s.metrics.delay)
+			delay: hundredths(s.metrics.delay),
+			...unitNames(s.costs.units)
 		};
 		return t.summary(
 			args,

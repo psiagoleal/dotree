@@ -301,6 +301,15 @@
       circuito do aluno. 10 testes de unidade, 4 de componente e 1 trecho no e2e da
       comparação. 247 testes de unidade e componente, 69 e2e. 11 de 12 mutações pegas;
       a que sobreviveu é equivalente.
+- [x] MT-51 mesclado no squash do #74 (`d9962a0`), junto com a correção do teste instável.
+- [x] Relato do autor "o 7:3 manteve os 3:2" na R1: não reproduzido. A regra está certa: na
+      R1 só uma coluna chega a 7 pontos, então sai um 7:3 e o resto são FA. Ficou um teste
+      de regressão de que trocar a preferência redesenha os níveis.
+- [x] MT-57 e MT-58 preparados (pedido do orientador): conjunto "Quartus, DE2" em LE e ns,
+      medido no Quartus II 13.0 com três sementes; unidades absolutas nos custos (portas
+      ou LE e ns); contagem de portas e portas equivalentes no estudo; ADR 0007, GER-13.
+      385 testes Rust, 253 de unidade e componente, 70 e2e; GHDL com 34 casos e ModelSim
+      com os 3 da DE2; 20 mutações pegas.
 - [ ] Depois: MT-48 (vídeos) → MT-53 enxuto; MT-54 e MT-41 depois da entrega. O tempo é
       reavaliado entre uma etapa e outra.
 - [ ] Dependabot (#68, #57, #56, #54, #35) congelado até depois da entrega de 03/12. O #68

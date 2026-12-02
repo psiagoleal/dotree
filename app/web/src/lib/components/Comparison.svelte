@@ -6,6 +6,7 @@
      row and the difference to the student's circuit. A choice of the page, like the
      preferred compression: it counts nothing and does not go in the file. -->
 <script lang="ts">
+	import { unitNames } from '#lib/units.ts';
 	import type { CompressionSession, HelpLog, Method, Snapshot } from '#lib/core.ts';
 	import { STAGE_KEY, methodTexts } from '#lib/methods.ts';
 	import {
@@ -177,8 +178,8 @@
 	 *  (AJU-16). A count of cells of one kind is not better smaller by itself. */
 	type Row = [() => string, (f: Figures) => number | null, boolean];
 	const ROWS = $derived<Row[]>([
-		[m.comparison_area, (f) => f.area, true],
-		[m.comparison_delay, (f) => f.delay, true],
+		[() => m.comparison_area(unitNames(snap.costs.units)), (f) => f.area, true],
+		[() => m.comparison_delay(unitNames(snap.costs.units)), (f) => f.delay, true],
 		[() => 'FA', (f) => f.fa, false],
 		[() => 'HA', (f) => f.ha, false],
 		...(counters

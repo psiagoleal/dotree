@@ -1,6 +1,6 @@
 // Caminho relativo: app/web/src/lib/costs.spec.ts
 import { describe, expect, it } from 'vitest';
-import { COST_MAX, COST_MIN, DEFAULT_COSTS } from './core';
+import { COST_MAX, COST_MAX_ABSOLUTE, COST_MIN, DEFAULT_COSTS } from './core';
 import {
 	COST_KEYS,
 	COUNTER_KEYS,
@@ -42,6 +42,13 @@ describe('parseCost (GER-12)', () => {
 			'.'
 		])
 			expect(parseCost(bad), bad).toBeNull();
+	});
+
+	it('MT-58: in absolute units, up to 10 000', () => {
+		expect(parseCost('130', COST_MAX_ABSOLUTE)).toBe(13_000);
+		expect(parseCost('10000', COST_MAX_ABSOLUTE)).toBe(1_000_000);
+		expect(parseCost('10000,01', COST_MAX_ABSOLUTE)).toBeNull();
+		expect(parseCost('130')).toBeNull();
 	});
 });
 

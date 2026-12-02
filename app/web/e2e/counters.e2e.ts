@@ -158,3 +158,46 @@ test('MT-56 (VHD-12): the ASIC set gives the thermometer 7:3, says where it came
 		'architecture termometro of counter_7_3 is'
 	);
 });
+
+test('MT-57 and MT-58: the DE2 set in LE and ns, in the metrics, the VHDL and after a reload; then own costs in gates', async ({
+	page
+}) => {
+	await seven(page);
+	await sevenByKeyboard(page);
+	await page.getByRole('button', { name: 'Concluir nível' }).click();
+	await expect(page.getByTestId('complete')).toBeVisible();
+
+	await page.getByTestId('costs-summary').click();
+	await page.getByRole('button', { name: 'Quartus, DE2' }).click();
+	await expect(page.getByTestId('costs-badge')).toHaveText('medidos: Quartus, DE2');
+	await expect(page.getByTestId('metrics')).toContainText(/Área\s*8\s*LE/);
+	await expect(page.getByTestId('metrics')).toContainText(/Atraso\s*2,78\s*ns/);
+	await expect(page.getByTestId('costs-origin')).toContainText(
+		'Origem: medidos no Quartus II 13.0 para a DE2'
+	);
+	await expect(page.locator('pre[data-file="counter_7_3.vhd"]')).toContainText(
+		'architecture funcional of counter_7_3 is'
+	);
+	await expect(page.locator('pre[data-file="dotree_circuito.vhd"]')).toContainText(
+		'area 8 LE; atraso 2,78 ns'
+	);
+
+	await page.reload();
+	await page.getByRole('button', { name: 'Retomar' }).click();
+	await expect(page.getByTestId('costs-badge')).toHaveText('medidos: Quartus, DE2');
+	await expect(page.getByTestId('metrics')).toContainText(/Área\s*8\s*LE/);
+
+	// Own costs in gates and ns: a 7:3 of 20 gates and 1,2 ns.
+	await page.getByTestId('costs-summary').click();
+	await page.getByRole('combobox', { name: 'Unidades' }).selectOption('gatesNs');
+	await page.getByRole('textbox', { name: 'Área do 7:3', exact: true }).fill('20');
+	await page.getByRole('textbox', { name: 'Atraso do 7:3', exact: true }).fill('1,2');
+	await page.getByRole('button', { name: 'Aplicar custos' }).click();
+	await expect(page.getByTestId('metrics')).toContainText(/Área\s*20\s*portas/);
+	await expect(page.getByTestId('metrics')).toContainText(/Atraso\s*1,2\s*ns/);
+	await expect(page.getByTestId('costs-badge')).toHaveCount(0);
+	await expect(page.getByTestId('costs')).toContainText('alterados');
+	await expect(page.locator('pre[data-file="counter_7_3.vhd"]')).toContainText(
+		'architecture structural of counter_7_3 is'
+	);
+});

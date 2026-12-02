@@ -4,6 +4,7 @@
      Every rule lives in the core; this sends actions to the session and redraws the snapshot
      it returns (ADR 0001). -->
 <script lang="ts">
+	import Unit from './Unit.svelte';
 	import { untrack } from 'svelte';
 	import { type Cell, type CompressionSession, type Costs, type Snapshot } from '#lib/core.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -267,8 +268,14 @@
 			{#if snap.metrics.c154 > 0}<span>15:4 <b>{snap.metrics.c154}</b></span>{/if}
 			{#if snap.metrics.c315 > 0}<span>31:5 <b>{snap.metrics.c315}</b></span>{/if}
 			<span>AND <b>{snap.metrics.andGates}</b></span>
-			<span>{m.metric_area()} <b>{hundredths(snap.metrics.area)}</b> A<sub>FA</sub></span>
-			<span>{m.metric_delay()} <b>{hundredths(snap.metrics.delay)}</b> T<sub>FA</sub></span>
+			<span
+				>{m.metric_area()} <b>{hundredths(snap.metrics.area)}</b>
+				<Unit kind="area" units={snap.costs.units} /></span
+			>
+			<span
+				>{m.metric_delay()} <b>{hundredths(snap.metrics.delay)}</b>
+				<Unit kind="delay" units={snap.costs.units} /></span
+			>
 		</p>
 		<button
 			type="button"

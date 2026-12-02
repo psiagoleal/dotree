@@ -15,6 +15,8 @@
 - [x] [MT-55](plano-pos-v0.1.md#mt-55-contadores-por-tecnologia) — Contadores por tecnologia: 7:3 sem FA, custos medidos em ASIC sky130 e FPGA (LUT6, LUT4).
 - [x] [MT-56](plano-pos-v0.1.md#mt-56-origem-dos-custos-e-vhdl-do-conjunto-medido) — Origem dos custos com links, e VHDL com o 7:3 medido para o conjunto em vigor.
 - [x] [MT-51](plano-pos-v0.1.md#mt-51-comparação-melhorada) — Comparação melhorada: colunas, ordem e diferenças.
+- [x] [MT-57](plano-pos-v0.1.md#mt-57-custos-da-de2-no-quartus) — Custos da DE2 medidos no Quartus II 13.0 (LE e ns).
+- [x] [MT-58](plano-pos-v0.1.md#mt-58-custos-em-unidades-absolutas) — Custos em unidades absolutas: portas ou LE e ns, além de A_FA e T_FA.
 - [ ] [MT-48](plano-pos-v0.1.md#mt-48-vídeos-automatizados) — Vídeos de todas as funcionalidades, gerados pelo Playwright.
 - [ ] [MT-53](plano-pos-v0.1.md#mt-53-interface-em-etapas) — Interface em etapas (versão enxuta: barra que navega a página).
 - [ ] [MT-54](plano-pos-v0.1.md#mt-54-limites-maiores) — Limites maiores (64 × 64), depois da entrega.

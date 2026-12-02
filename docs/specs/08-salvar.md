@@ -61,8 +61,11 @@ arquivo.
   são as da ordem canônica sob esses custos, por isso o núcleo refaz o arquivo com eles.
   Custo fora da faixa, campo a mais ou a menos e número não inteiro tornam o arquivo
   malformado. Com um conjunto medido (MT-56), `costs.profile` guarda o nome dele
-  (`asicSky130`, `fpgaLut6` ou `fpgaLut4`); um arquivo com o nome de um conjunto e um valor
-  diferente do dele é recusado.
+  (`asicSky130`, `fpgaLut6`, `fpgaLut4` ou `quartusDe2`); um arquivo com o nome de um
+  conjunto e um valor diferente do dele é recusado. Com unidades absolutas (MT-58, GER-13),
+  `costs.units` guarda `gatesNs` (portas e ns) ou `leNs` (LE e ns), e os valores são
+  centésimos dessas unidades, de 1 a 1 000 000; sem `units`, são centésimos de $A_{FA}$ e
+  $T_{FA}$, como antes. O `quartusDe2` só vale com `leNs`.
 - **Perfil de alturas (EXP-16, AJU-12, MT-31).** Um exercício aberto com um perfil guarda
   o texto do perfil em `expression` e nenhuma largura. `help.optimal`,
   `help.optimalPath`, `help.optimalApplied` e `help.block` contam as etapas e as

@@ -7,6 +7,7 @@
      already revealed, uncounted (SAL-02). Once step 1 is shown, a preferred compression
      adds its circuit, marked when an option dominates it, with the same steps (AJU-15). -->
 <script lang="ts">
+	import { unitNames } from '#lib/units.ts';
 	import { untrack } from 'svelte';
 	import type { CompressionSession, Optimizer, Snapshot } from '#lib/core.ts';
 	import { cellName } from '#lib/cells.ts';
@@ -85,13 +86,15 @@
 	});
 
 	const hundredths = (n: number) => formatHundredths(n, getLocale());
+	// The parent re-creates this component for each set of costs, so their units hold.
+	const units = unitNames(untrack(() => session.snapshot().costs.units));
 
 	function mode(o: Optimizer): string {
 		switch (o.mode) {
 			case 'exact':
 				return m.optimizer_mode_exact();
 			case 'exactUpTo':
-				return m.optimizer_mode_exact_up_to({ area: hundredths(o.upTo) });
+				return m.optimizer_mode_exact_up_to({ area: hundredths(o.upTo), ...units });
 			case 'heuristic':
 				return m.optimizer_mode_heuristic();
 		}
@@ -114,7 +117,8 @@
 			levels: s.levels.filter((l) => !l.cpa).length,
 			cells: cellsOf(s),
 			area: hundredths(s.metrics.area),
-			delay: hundredths(s.metrics.delay)
+			delay: hundredths(s.metrics.delay),
+			...unitNames(s.costs.units)
 		};
 		return s.levels.some((l) => l.cpa)
 			? m.optimizer_preferred_cpa(args)
@@ -128,7 +132,8 @@
 			levels: s.levels.filter((l) => !l.cpa).length,
 			cells: cellsOf(s),
 			area: hundredths(k.area),
-			delay: hundredths(k.delay)
+			delay: hundredths(k.delay),
+			...unitNames(s.costs.units)
 		};
 		return s.levels.some((l) => l.cpa) ? m.optimizer_option_cpa(args) : m.optimizer_option(args);
 	}

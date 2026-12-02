@@ -4,9 +4,10 @@
 // of a height profile (AJU-12) has sentences of its own, so no language has to bend around a
 // name.
 import { METHOD_NAME, type Method } from '#lib/core.ts';
+import type { UnitNames } from '#lib/units.ts';
 import { m } from '#lib/paraglide/messages.js';
 
-export interface SummaryArgs {
+export interface SummaryArgs extends UnitNames {
 	levels: number;
 	fa: number;
 	ha: number;

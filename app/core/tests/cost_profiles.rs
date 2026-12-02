@@ -10,7 +10,7 @@ use dotree_core::expr::analyze;
 use dotree_core::help::HelpLog;
 use dotree_core::matrix::DotMatrix;
 use dotree_core::netlist::Netlist;
-use dotree_core::reduce::{CellKind, CostProfile, Costs, Reduction};
+use dotree_core::reduce::{CellKind, CostProfile, CostUnits, Costs, Reduction};
 use dotree_core::state::Exercise;
 use dotree_core::verify::Verifier;
 use dotree_core::vhdl::{DEFAULT_NAME, Language, VhdlFile, generate};
@@ -50,6 +50,22 @@ fn the_sets_are_the_tables_of_the_study() {
         values(&CostProfile::FpgaLut4.costs()),
         set((100, 100), (400, 300), (1150, 500), (2700, 700))
     );
+    // MT-57: the DE2 in Quartus, in hundredths of LE and ns, with the FA of its own.
+    let de2 = CostProfile::QuartusDe2.costs();
+    assert_eq!((de2.fa_area, de2.fa_delay), (200, 86));
+    assert_eq!(
+        values(&de2),
+        set((200, 86), (800, 278), (2200, 454), (5500, 570))
+    );
+    assert_eq!(de2.units, Some(CostUnits::LeNs));
+    for p in [
+        CostProfile::AsicSky130,
+        CostProfile::FpgaLut6,
+        CostProfile::FpgaLut4,
+    ] {
+        let c = p.costs();
+        assert_eq!((c.fa_area, c.fa_delay, c.units), (100, 100, None), "{p:?}");
+    }
     for p in CostProfile::ALL {
         let c = p.costs();
         assert_eq!(c.profile, Some(p));
@@ -99,7 +115,15 @@ fn the_set_goes_in_the_json_by_name_and_only_when_there_is_one() {
         .iter()
         .map(|p| serde_json::to_string(p).unwrap())
         .collect();
-    assert_eq!(names, ["\"asicSky130\"", "\"fpgaLut6\"", "\"fpgaLut4\""]);
+    assert_eq!(
+        names,
+        [
+            "\"asicSky130\"",
+            "\"fpgaLut6\"",
+            "\"fpgaLut4\"",
+            "\"quartusDe2\""
+        ]
+    );
     assert!(serde_json::from_str::<CostProfile>("\"asicTsmc\"").is_err());
 }
 
@@ -200,6 +224,7 @@ fn vhd12_the_fpga_sets_give_the_7_3_described_by_its_function() {
     for (p, name) in [
         (CostProfile::FpgaLut6, "FPGA LUT6"),
         (CostProfile::FpgaLut4, "FPGA LUT4"),
+        (CostProfile::QuartusDe2, "Quartus DE2"),
     ] {
         let fs = files(p.costs(), Language::En);
         let c = text(&fs, "counter_7_3.vhd");
@@ -218,4 +243,21 @@ fn vhd12_the_fpga_sets_give_the_7_3_described_by_its_function() {
             "{top}"
         );
     }
+}
+
+#[test]
+fn mt57_the_de2_set_is_the_set_only_in_its_units() {
+    let de2 = CostProfile::QuartusDe2.costs();
+    assert!(de2.is_valid());
+    assert!(
+        !Costs { units: None, ..de2 }.is_valid(),
+        "the DE2 numbers in A_FA are not the DE2 set"
+    );
+    assert!(
+        !Costs {
+            units: Some(CostUnits::GatesNs),
+            ..de2
+        }
+        .is_valid()
+    );
 }
