@@ -634,6 +634,25 @@ Depois da entrega: MT-41 e a fila de "Depois da v0.2".
 - **Critério de aceite:** o comando gera os vídeos do zero numa máquina limpa; cada cena
   termina numa verificação do Playwright, para o roteiro quebrar se o app mudar.
 - **Depende de:** MT-47
+- **Feito (2026-12-02):** suíte à parte (`playwright.videos.config.ts`, pasta `videos/`),
+  sobre a build do `main`, que já traz o que veio depois da v0.3.0 (MT-50 a MT-58). São 13
+  cenas, de 17 a 45 s, e o vídeo completo, que as encadeia com um título por cena; o app é
+  limpo entre uma e outra. Legenda, título, ponteiro e destaque são camadas que ignoram o
+  mouse e ficam fora da árvore de acessibilidade, então as cenas usam os seletores do e2e.
+  Uma cena quebrada falha em até 20 s (`actionTimeout`). O `ffmpeg` do Playwright só grava
+  WebM; o MP4 sai do `ffmpeg` do sistema, quando há. A cena de inglês mostrou que trocar o
+  idioma recarrega a página e pede "Retomar": o roteiro retoma o exercício.
+
+### MT-59: Publicar a v0.4.0
+- **Objetivo:** marcar a v0.4.0 (pedido do autor, 2026-12-02), com o que entrou depois da
+  v0.3.0 (MT-50 a MT-58), e anexar à release os vídeos do MT-48, gravados com o rodapé
+  "versão 0.4.0".
+- **Feito na árvore (2026-12-02):** versão 0.4.0 no `Cargo.toml`, no `Cargo.lock` e no
+  `package.json`; seção `[0.4.0]` do CHANGELOG, de onde saem as notas da release; README
+  (selo, "última versão marcada", estado e imagem Docker). Os vídeos foram regravados
+  com a build 0.4.0 e convertidos para MP4.
+- **Falta (autor):** mesclar, criar a *tag* `v0.4.0` no `main` e anexar os MP4 à release
+  que o `release.yml` cria.
 
 ### MT-49: Nomes das variáveis S e K no VHDL
 - **Problema:** o bit $j$ de uma variável `S` se chama `s<j>`, o mesmo nome da soma da

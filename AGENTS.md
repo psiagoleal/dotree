@@ -98,6 +98,7 @@ pnpm --dir app/web run format         # prettier --write
 pnpm --dir app/web run test           # vitest: unidade (node) + componente (chromium)
 BASE_PATH=/dotree pnpm --dir app/web run build      # site estático em app/web/build
 BASE_PATH=/dotree pnpm --dir app/web run test:e2e   # playwright contra a build, porta 4180
+(cd app/web && pnpm run videos)       # build + vídeos em videos/saida (MT-48); de dentro de app/web, por causa do Corepack
 pnpm --dir app/web run dev            # desenvolvimento local
 
 # VHDL gerado, simulado no GHDL (o mesmo do job `vhdl` do CI)

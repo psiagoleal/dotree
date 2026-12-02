@@ -28,3 +28,5 @@ src/lib/paraglide
 project.inlang/cache/
 # Gerado por wasm-pack (pnpm run wasm)
 src/lib/wasm
+# MT-48: videos gerados (vao como anexos da release, nao para o repositorio)
+/videos/saida

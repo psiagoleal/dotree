@@ -8,9 +8,9 @@
 ## Último turno
 
 - **Branch:** `main`
-- **Data:** 2026-12-01
-- **Commit:** `64595b5` (MT-56, #73) no `main`; MT-51 preparado na árvore de trabalho; última
-  *tag* `v0.3.0`.
+- **Data:** 2026-12-02
+- **Commit:** `93569ba` (MT-57 e MT-58, #76) no `main`; MT-48 e MT-59 (v0.4.0) preparados
+  na árvore de trabalho; última *tag* `v0.3.0`.
 
 ## Metas cumpridas / Em andamento / Próximo passo
 
@@ -310,8 +310,15 @@
       ou LE e ns); contagem de portas e portas equivalentes no estudo; ADR 0007, GER-13.
       385 testes Rust, 253 de unidade e componente, 70 e2e; GHDL com 34 casos e ModelSim
       com os 3 da DE2; 20 mutações pegas.
-- [ ] Depois: MT-48 (vídeos) → MT-53 enxuto; MT-54 e MT-41 depois da entrega. O tempo é
-      reavaliado entre uma etapa e outra.
+- [x] MT-57 e MT-58 mesclados (#76, `93569ba`).
+- [x] MT-48 preparado: `pnpm --dir app/web run videos` grava 13 vídeos por funcionalidade e
+      o completo, com legenda, a partir de `app/web/videos/roteiro.ts`; todas as cenas
+      passam. Os vídeos vão como anexos de release, não para o repositório.
+- [x] MT-59 preparado: versão 0.4.0 (Cargo, `package.json`, CHANGELOG, README); vídeos
+      regravados com a build 0.4.0, em WebM e MP4. Falta o autor criar a *tag* `v0.4.0` e
+      anexar os MP4 à release.
+- [ ] Depois: MT-53 enxuto; MT-54 e MT-41 depois da entrega. O tempo é reavaliado entre uma
+      etapa e outra.
 - [ ] Dependabot (#68, #57, #56, #54, #35) congelado até depois da entrega de 03/12. O #68
       falha no lint; o #57 e o #56 estão contidos nele.
 - Mensagens de commit antigas (a do MT-31a, `90df97e`, e outras) citam material não

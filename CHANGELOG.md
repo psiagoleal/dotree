@@ -8,6 +8,14 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-02
+
+Quarta versão, com os pedidos da reunião com o orientador depois da v0.3.0: compressão
+preferida no otimizador, contador 31:5, comparação melhorada, custos medidos por síntese
+(ASIC sky130, FPGA com LUT6 e LUT4, e a placa DE2 no Quartus II 13.0), a origem dos custos
+com o VHDL do conjunto em vigor, custos em unidades absolutas (portas ou LE e ns) e os
+vídeos de cada funcionalidade, gravados pelo Playwright e anexados a esta release.
+
 ### Adicionado
 - **Compressão preferida no otimizador:** vista a etapa 1, um seletor oferece
   "Automática" ou "maior compressor primeiro" com FA e HA, até o 7:3 ou até o 15:4. O
@@ -68,6 +76,12 @@ e este projeto adere ao [Versionamento Semântico](https://semver.org/lang/pt-BR
   (`costs.units`). O estudo ganhou a contagem de portas (HA com 2, FA com 5, 7:3 com 20) e
   as portas equivalentes do ASIC, que respondem por que o HA custa o mesmo que o FA nos
   conjuntos de FPGA: numa LUT, os dois ocupam o mesmo (GER-13, ADR 0007, MT-58).
+- **Vídeos gerados pelo Playwright:** `pnpm run videos` (em `app/web`) faz a build, grava
+  13 vídeos de 1280 × 720, um por funcionalidade, e um completo, com legenda em português,
+  o ponteiro do mouse à vista e o trecho comentado destacado. O roteiro (`videos/roteiro.ts`)
+  usa os mesmos seletores do e2e, e cada cena termina em verificações, para quebrar se o
+  app mudar. Os vídeos saem em WebM e, havendo `ffmpeg`, também em MP4; vão como anexos da
+  release, não para o repositório (MT-48).
 
 ### Corrigido
 - **A nota de arquitetura do VHDL quebrava com um conjunto novo.** O mapa dos nomes dos
